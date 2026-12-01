@@ -61,4 +61,7 @@ function requireRole(...allowedRoles) {
   };
 }
 
-module.exports = { verifyToken, requireRole, ROLES };
+// authorizeRoles = ten khac cua requireRole (routes cua Bao dung ten nay)
+const authorizeRoles = requireRole;
+
+module.exports = { verifyToken, requireRole, authorizeRoles, ROLES };

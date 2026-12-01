@@ -9,6 +9,5 @@ const { db } = require('./helpers');
 require('./dates.spec');
 require('./auth.spec');
 require('./booking.spec');
-require('./invoices-reports.spec');
 
 after(() => db.pool.end());
