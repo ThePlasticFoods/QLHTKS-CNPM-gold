@@ -617,6 +617,7 @@ function mockBuildInvoiceDetail(db, booking) {
     },
     room,
     room_type: roomType,
+    items: serviceItems,
     services: serviceItems,
   };
 }
@@ -704,12 +705,42 @@ async function mockRequest(path, method = 'GET', body = null) {
     return db.room_types.slice();
   }
 
-  // 3. GET /bookings?status=X
+  // 2b. GET /availability?check_in=YYYY-MM-DD&check_out=YYYY-MM-DD&guests=2
+  if (upperMethod === 'GET' && pathname === '/availability') {
+    const checkIn = params.get('check_in');
+    const checkOut = params.get('check_out');
+    const guests = Number(params.get('guests') || 1);
+    const nights = mockCalcNights(checkIn, checkOut);
+    const roomTypes = db.room_types
+      .filter((rt) => rt.capacity >= guests)
+      .map((rt) => {
+        const usableRooms = db.rooms.filter(
+          (r) => Number(r.room_type_id) === Number(rt.id) && r.status !== 'MAINTENANCE'
+        ).length;
+        const overlapping = db.bookings.filter((b) => {
+          if (Number(b.room_type_id) !== Number(rt.id)) return false;
+          if (!['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(b.status)) return false;
+          return b.check_in_date < checkOut && b.check_out_date > checkIn;
+        }).length;
+        return {
+          ...rt,
+          available_count: Math.max(0, usableRooms - overlapping),
+          total_price: Number(rt.base_price) * nights,
+        };
+      });
+    return { check_in: checkIn, check_out: checkOut, nights, guests, room_types: roomTypes };
+  }
+
+  // 3. GET /bookings?status=X&customer_id=Y
   if (upperMethod === 'GET' && pathname === '/bookings') {
     const statusFilter = params.get('status');
+    const customerIdFilter = params.get('customer_id');
     let list = db.bookings.slice();
     if (statusFilter && statusFilter !== 'ALL') {
       list = list.filter((b) => b.status === statusFilter);
+    }
+    if (customerIdFilter) {
+      list = list.filter((b) => Number(b.customer_id) === Number(customerIdFilter));
     }
     list.sort((a, b) => b.id - a.id);
     return list.map((b) => mockEnrichBooking(db, b));
@@ -764,9 +795,10 @@ async function mockRequest(path, method = 'GET', body = null) {
       db.users.push(customer);
     }
 
+    const isOnlineCustomer = Boolean(body && body.customer_id);
     const newBooking = {
       id: mockNextId(db.bookings),
-      customer_id: customer.id,
+      customer_id: isOnlineCustomer ? Number(body.customer_id) : customer.id,
       customer_name: cleanName,
       customer_phone: cleanPhone,
       room_type_id: roomTypeId,
@@ -774,7 +806,8 @@ async function mockRequest(path, method = 'GET', body = null) {
       check_in_date,
       check_out_date,
       guest_count: guests,
-      status: 'CONFIRMED',
+      note: body && body.note ? String(body.note).trim() : '',
+      status: isOnlineCustomer ? 'PENDING' : 'CONFIRMED',
       created_at: new Date().toISOString(),
     };
 
@@ -783,8 +816,34 @@ async function mockRequest(path, method = 'GET', body = null) {
     return mockEnrichBooking(db, newBooking);
   }
 
+  // 4b. POST /bookings/:id/confirm
+  let match = pathname.match(/^\/bookings\/(\d+)\/confirm$/);
+  if (upperMethod === 'POST' && match) {
+    const bookingId = Number(match[1]);
+    const booking = db.bookings.find((b) => b.id === bookingId);
+    if (!booking) throw new Error('Không tìm thấy đơn đặt phòng');
+    if (booking.status !== 'PENDING') throw new Error('Chỉ xác nhận được đơn đang Chờ xác nhận (PENDING)');
+    booking.status = 'CONFIRMED';
+    saveMockDb(db);
+    return mockEnrichBooking(db, booking);
+  }
+
+  // 4c. POST /bookings/:id/cancel
+  match = pathname.match(/^\/bookings\/(\d+)\/cancel$/);
+  if (upperMethod === 'POST' && match) {
+    const bookingId = Number(match[1]);
+    const booking = db.bookings.find((b) => b.id === bookingId);
+    if (!booking) throw new Error('Không tìm thấy đơn đặt phòng');
+    if (!['PENDING', 'CONFIRMED'].includes(booking.status)) {
+      throw new Error('Chỉ có thể hủy đơn chưa nhận phòng');
+    }
+    booking.status = 'CANCELLED';
+    saveMockDb(db);
+    return mockEnrichBooking(db, booking);
+  }
+
   // 5. POST /bookings/:id/check-in
-  let match = pathname.match(/^\/bookings\/(\d+)\/check-in$/);
+  match = pathname.match(/^\/bookings\/(\d+)\/check-in$/);
   if (upperMethod === 'POST' && match) {
     const bookingId = Number(match[1]);
     const roomId = Number(body && body.room_id);
@@ -844,7 +903,136 @@ async function mockRequest(path, method = 'GET', body = null) {
 
   // 7. GET /services
   if (upperMethod === 'GET' && pathname === '/services') {
-    return db.services.filter((s) => s.is_active);
+    const includeInactive = params.get('include_inactive') === 'true';
+    return includeInactive ? db.services.slice() : db.services.filter((s) => s.is_active);
+  }
+
+  // 7b. CRUD /rooms, /room-types, /services & /housekeeping/rooms
+  if (upperMethod === 'POST' && pathname === '/rooms') {
+    const roomNumber = String(body && body.room_number || '').trim();
+    const floor = Number(body && body.floor);
+    const roomTypeId = Number(body && body.room_type_id);
+    if (!roomNumber || !floor || !roomTypeId) throw new Error('Thiếu thông tin phòng');
+    if (db.rooms.some((r) => r.room_number === roomNumber)) throw new Error('Số phòng đã tồn tại');
+    const created = { id: mockNextId(db.rooms), room_number: roomNumber, floor, room_type_id: roomTypeId, status: 'AVAILABLE', note: null };
+    db.rooms.push(created);
+    saveMockDb(db);
+    return created;
+  }
+  match = pathname.match(/^\/rooms\/(\d+)$/);
+  if (upperMethod === 'PUT' && match) {
+    const room = db.rooms.find((r) => r.id === Number(match[1]));
+    if (!room) throw new Error('Không tìm thấy phòng');
+    if (body.room_number) room.room_number = String(body.room_number).trim();
+    if (body.floor) room.floor = Number(body.floor);
+    if (body.room_type_id) room.room_type_id = Number(body.room_type_id);
+    saveMockDb(db);
+    return room;
+  }
+  if (upperMethod === 'DELETE' && match) {
+    const id = Number(match[1]);
+    const idx = db.rooms.findIndex((r) => r.id === id);
+    if (idx === -1) throw new Error('Không tìm thấy phòng');
+    if (db.rooms[idx].status === 'OCCUPIED') throw new Error('Không thể xóa phòng đang có khách');
+    db.rooms.splice(idx, 1);
+    saveMockDb(db);
+    return { id, deleted: true };
+  }
+  match = pathname.match(/^\/rooms\/(\d+)\/status$/);
+  if (upperMethod === 'PATCH' && match) {
+    const room = db.rooms.find((r) => r.id === Number(match[1]));
+    if (!room) throw new Error('Không tìm thấy phòng');
+    if (room.status === 'OCCUPIED') throw new Error('Phòng đang có khách, không thể đổi trạng thái trực tiếp');
+    room.status = String(body.status || room.status).toUpperCase();
+    if (body.note !== undefined) room.note = body.note;
+    saveMockDb(db);
+    return room;
+  }
+
+  if (upperMethod === 'POST' && pathname === '/room-types') {
+    const created = {
+      id: mockNextId(db.room_types),
+      name: String(body.name || '').trim(),
+      base_price: Number(body.base_price),
+      capacity: Number(body.capacity),
+      description: String(body.description || ''),
+      image_url: '',
+    };
+    db.room_types.push(created);
+    saveMockDb(db);
+    return created;
+  }
+  match = pathname.match(/^\/room-types\/(\d+)$/);
+  if (upperMethod === 'PUT' && match) {
+    const rt = db.room_types.find((t) => t.id === Number(match[1]));
+    if (!rt) throw new Error('Không tìm thấy loại phòng');
+    if (body.name) rt.name = String(body.name).trim();
+    if (body.base_price) rt.base_price = Number(body.base_price);
+    if (body.capacity) rt.capacity = Number(body.capacity);
+    if (body.description !== undefined) rt.description = String(body.description);
+    saveMockDb(db);
+    return rt;
+  }
+  if (upperMethod === 'DELETE' && match) {
+    const id = Number(match[1]);
+    if (db.rooms.some((r) => r.room_type_id === id)) throw new Error('Loại phòng đang được sử dụng, không thể xóa');
+    db.room_types = db.room_types.filter((t) => t.id !== id);
+    saveMockDb(db);
+    return { id, deleted: true };
+  }
+
+  if (upperMethod === 'POST' && pathname === '/services') {
+    const created = {
+      id: mockNextId(db.services),
+      name: String(body.name || '').trim(),
+      price: Number(body.price),
+      unit: String(body.unit || 'lần').trim(),
+      is_active: true,
+    };
+    db.services.push(created);
+    saveMockDb(db);
+    return created;
+  }
+  match = pathname.match(/^\/services\/(\d+)$/);
+  if (upperMethod === 'PUT' && match) {
+    const svc = db.services.find((s) => s.id === Number(match[1]));
+    if (!svc) throw new Error('Không tìm thấy dịch vụ');
+    if (body.name) svc.name = String(body.name).trim();
+    if (body.price !== undefined) svc.price = Number(body.price);
+    if (body.unit) svc.unit = String(body.unit).trim();
+    if (body.is_active !== undefined) svc.is_active = Boolean(body.is_active);
+    saveMockDb(db);
+    return svc;
+  }
+  if (upperMethod === 'DELETE' && match) {
+    const id = Number(match[1]);
+    const svc = db.services.find((s) => s.id === id);
+    if (!svc) throw new Error('Không tìm thấy dịch vụ');
+    svc.is_active = false;
+    saveMockDb(db);
+    return { ...svc, deleted: false, message: 'Đã chuyển dịch vụ sang ngừng cung cấp' };
+  }
+
+  if (upperMethod === 'GET' && pathname === '/housekeeping/rooms') {
+    const statusParam = String(params.get('status') || 'CLEANING').toUpperCase();
+    const allowed = statusParam === 'ALL' ? ['CLEANING', 'MAINTENANCE'] : [statusParam];
+    return db.rooms
+      .filter((r) => allowed.includes(r.status))
+      .map((r) => ({ ...r, room_type: db.room_types.find((t) => t.id === r.room_type_id) || null }));
+  }
+  match = pathname.match(/^\/housekeeping\/rooms\/(\d+)\/status$/);
+  if (upperMethod === 'PATCH' && match) {
+    const room = db.rooms.find((r) => r.id === Number(match[1]));
+    if (!room) throw new Error('Không tìm thấy phòng');
+    const nextStatus = String(body.status || '').toUpperCase();
+    if (!['AVAILABLE', 'MAINTENANCE'].includes(nextStatus)) throw new Error('Trạng thái không hợp lệ');
+    if (nextStatus === 'MAINTENANCE' && !String(body.note || '').trim()) {
+      throw new Error('Vui lòng ghi lý do bảo trì');
+    }
+    room.status = nextStatus;
+    room.note = nextStatus === 'MAINTENANCE' ? String(body.note).trim() : null;
+    saveMockDb(db);
+    return { ...room, message: `Đã cập nhật phòng ${room.room_number}` };
   }
 
   // 8. POST /bookings/:id/services

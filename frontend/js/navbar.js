@@ -15,18 +15,23 @@ const NAVBAR_MENUS = {
   CUSTOMER: [
     { label: 'Tìm phòng', href: 'index.html' },
     { label: 'Đơn của tôi', href: 'my-bookings.html' },
+    { label: 'Hồ sơ cá nhân', href: 'profile.html' },
   ],
   RECEPTIONIST: [
     { label: 'Sơ đồ phòng', href: 'staff-rooms.html' },
     { label: 'Check-in/out', href: 'staff-bookings.html' },
     { label: 'Hóa đơn', href: 'staff-invoice.html' },
+    { label: 'Hồ sơ cá nhân', href: 'profile.html' },
   ],
   HOUSEKEEPING: [
     { label: 'Phòng chờ dọn', href: 'housekeeping.html' },
+    { label: 'Hồ sơ cá nhân', href: 'profile.html' },
   ],
   ADMIN: [
     { label: 'Duyệt nhân viên', href: 'admin-users.html' },
+    { label: 'Phòng & Dịch vụ', href: 'admin-rooms.html' },
     { label: 'Báo cáo doanh thu', href: 'admin-report.html' },
+    { label: 'Hồ sơ cá nhân', href: 'profile.html' },
   ],
 };
 

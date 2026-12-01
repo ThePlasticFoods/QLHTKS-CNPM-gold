@@ -27,6 +27,7 @@
     <div class="bookings-workspace">
       <section class="bookings-main card card-custom">
         <div class="underline-tabs px-3" id="bookingTabs" role="tablist">
+          <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="PENDING">Chờ xác nhận<span class="underline-tab-count" id="countPending">0</span></button>
           <button type="button" class="underline-tab active" role="tab" aria-selected="true" data-status="CONFIRMED">Chờ check-in<span class="underline-tab-count" id="countConfirmed">0</span></button>
           <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="CHECKED_IN">Đang ở<span class="underline-tab-count" id="countCheckedIn">0</span></button>
           <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="ALL">Tất cả<span class="underline-tab-count" id="countAll">0</span></button>
@@ -237,6 +238,7 @@
     }
 
     function updateTabCounts() {
+      document.getElementById('countPending').textContent = allBookings.filter((b) => b.status === 'PENDING').length;
       document.getElementById('countConfirmed').textContent = allBookings.filter((b) => b.status === 'CONFIRMED').length;
       document.getElementById('countCheckedIn').textContent = allBookings.filter((b) => b.status === 'CHECKED_IN').length;
       document.getElementById('countAll').textContent = allBookings.length;
@@ -276,8 +278,18 @@
           const statusLabel = BOOKING_STATUS_LABEL[b.status] || b.status;
 
           let actionsHtml = '';
-          if (b.status === 'CONFIRMED') {
-            actionsHtml = `<button type="button" class="btn-link-action btn-checkin" data-id="${b.id}">Check-in</button>`;
+          if (b.status === 'PENDING') {
+            actionsHtml = `
+              <span class="d-inline-flex flex-wrap justify-content-end gap-3">
+                <button type="button" class="btn-link-action btn-confirm-booking" data-id="${b.id}">Xác nhận</button>
+                <button type="button" class="btn-link-action btn-link-danger btn-cancel-booking" data-id="${b.id}">Hủy</button>
+              </span>`;
+          } else if (b.status === 'CONFIRMED') {
+            actionsHtml = `
+              <span class="d-inline-flex flex-wrap justify-content-end gap-3">
+                <button type="button" class="btn-link-action btn-checkin" data-id="${b.id}">Check-in</button>
+                <button type="button" class="btn-link-action btn-link-danger btn-cancel-booking" data-id="${b.id}">Hủy</button>
+              </span>`;
           } else if (b.status === 'CHECKED_IN') {
             actionsHtml = `
               <span class="d-inline-flex flex-wrap justify-content-end gap-3">
@@ -308,6 +320,12 @@
         })
         .join('');
 
+      tbody.querySelectorAll('.btn-confirm-booking').forEach((btn) => {
+        btn.addEventListener('click', () => handleConfirmBooking(Number(btn.dataset.id)));
+      });
+      tbody.querySelectorAll('.btn-cancel-booking').forEach((btn) => {
+        btn.addEventListener('click', () => handleCancelBooking(Number(btn.dataset.id)));
+      });
       tbody.querySelectorAll('.btn-checkin').forEach((btn) => {
         btn.addEventListener('click', () => openCheckinModal(Number(btn.dataset.id)));
       });
@@ -317,6 +335,27 @@
       tbody.querySelectorAll('.btn-checkout').forEach((btn) => {
         btn.addEventListener('click', () => openCheckoutModal(Number(btn.dataset.id)));
       });
+    }
+
+    async function handleConfirmBooking(bookingId) {
+      try {
+        await api(`/bookings/${bookingId}/confirm`, { method: 'POST' });
+        showToast(`Đã xác nhận đơn #${bookingId} (Chờ check-in)`, 'success');
+        await loadAllData();
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể xác nhận đơn đặt phòng');
+      }
+    }
+
+    async function handleCancelBooking(bookingId) {
+      try {
+        await api(`/bookings/${bookingId}/cancel`, { method: 'POST' });
+        showToast(`Đã hủy đơn #${bookingId}`, 'success');
+        if (checkinBookingId === bookingId) closeCheckinPanel();
+        await loadAllData();
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể hủy đơn đặt phòng');
+      }
     }
 
     async function loadAllData() {
