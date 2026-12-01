@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel QLKS - Đơn đặt phòng của tôi</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    rel="stylesheet"
+  />
+  <link href="css/style.css" rel="stylesheet" />
+  <link href="css/customer.css" rel="stylesheet" />
+</head>
+<body class="customer-page">
+  <div id="navbar"></div>
+
+  <!-- Header Banner -->
+  <header class="page-header-banner">
+    <div class="container">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+          <span class="badge bg-white bg-opacity-10 text-warning rounded-pill px-3 py-2 mb-2">
+            <i class="bi bi-journal-check me-1"></i>Lịch sử lưu trú &amp; Đặt phòng
+          </span>
+          <h1 class="h2 fw-bold mb-1">Đơn đặt phòng của tôi</h1>
+          <p class="text-white-50 mb-0" id="customerGreeting">
+            Theo dõi trạng thái đặt phòng, xem hóa đơn và hủy đơn linh hoạt
+          </p>
+        </div>
+        <div>
+          <a href="index.html" class="btn btn-light rounded-pill px-4 py-2 fw-semibold text-primary-custom">
+            <i class="bi bi-plus-circle me-1"></i>Đặt phòng mới
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container py-4 py-md-5 flex-grow-1">
+    <!-- KPI Strip -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="kpi-mini-card">
+          <div class="small text-muted fw-semibold">Tổng đơn đã đặt</div>
+          <div class="kpi-value text-dark mt-1" id="kpiTotal">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-mini-card">
+          <div class="small text-muted fw-semibold">Sắp nhận phòng</div>
+          <div class="kpi-value text-primary-custom mt-1" id="kpiUpcoming">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-mini-card">
+          <div class="small text-muted fw-semibold">Đang lưu trú</div>
+          <div class="kpi-value text-success mt-1" id="kpiCheckedIn">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi-mini-card">
+          <div class="small text-muted fw-semibold">Đã hoàn thành</div>
+          <div class="kpi-value text-secondary mt-1" id="kpiCompleted">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div class="d-flex flex-wrap gap-2" id="bookingFilterPills">
+        <button type="button" class="filter-pill active" data-status="ALL">Tất cả</button>
+        <button type="button" class="filter-pill" data-status="UPCOMING">Sắp tới</button>
+        <button type="button" class="filter-pill" data-status="CHECKED_IN">Đang lưu trú</button>
+        <button type="button" class="filter-pill" data-status="CHECKED_OUT">Đã trả phòng</button>
+        <button type="button" class="filter-pill" data-status="CANCELLED">Đã hủy</button>
+      </div>
+
+      <button type="button" id="btnRefreshBookings" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="bi bi-arrow-clockwise me-1"></i>Làm mới
+      </button>
+    </div>
+
+    <!-- Loading / Empty / List -->
+    <div id="bookingsLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2 mb-0">Đang tải danh sách đơn đặt phòng...</p>
+    </div>
+
+    <div id="bookingsEmpty" class="card-custom p-5 text-center d-none">
+      <i class="bi bi-suitcase2 display-5 text-muted"></i>
+      <h5 class="fw-bold mt-3">Bạn chưa có đơn đặt phòng nào trong mục này</h5>
+      <p class="text-muted mb-3">
+        Hãy khám phá các hạng phòng của Hotel QLKS để lên kế hoạch cho kỳ nghỉ tiếp theo.
+      </p>
+      <a href="index.html" class="btn btn-primary rounded-pill px-4">
+        <i class="bi bi-search me-1"></i>Tìm phòng trống ngay
+      </a>
+    </div>
+
+    <div id="bookingsList" class="d-flex flex-column gap-3"></div>
+  </main>
+
+  <footer class="hotel-footer py-4">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small">
+      <span><strong class="text-white">Hotel QLKS</strong> · Cổng thông tin Khách hàng</span>
+      <span class="text-secondary">Hỗ trợ lễ tân 24/7: 1900 1500</span>
+    </div>
+  </footer>
+
+  <!-- Modal Chi Tiết Đơn & Hóa Đơn -->
+  <div class="modal fade" id="bookingDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header px-4 pt-4 pb-2 border-bottom-0">
+          <h5 class="modal-title fw-bold" id="detailModalTitle">Chi tiết đơn đặt phòng</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body px-4 pb-4" id="detailModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Xác Nhận Hủy Đơn -->
+  <div class="modal fade" id="cancelConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-body p-4 text-center">
+          <div class="mb-3">
+            <span
+              class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger"
+              style="width: 60px; height: 60px; font-size: 1.75rem;"
+            >
+              <i class="bi bi-exclamation-triangle"></i>
+            </span>
+          </div>
+          <h5 class="fw-bold mb-2">Xác nhận hủy đặt phòng?</h5>
+          <p class="text-muted small mb-4" id="cancelModalDesc">
+            Bạn có chắc chắn muốn hủy đơn đặt phòng này? Thao tác này không thể hoàn tác.
+          </p>
+          <div class="d-flex justify-content-center gap-2">
+            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Giữ lại đơn</button>
+            <button type="button" id="btnConfirmCancel" class="btn btn-danger rounded-pill px-4 fw-semibold">
+              Xác nhận hủy đơn
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/navbar.js"></script>
+  <script>
+    const ROOM_THUMBS = {
+      Standard: 'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80',
+      Deluxe: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+      Suite: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80',
+    };
+
+    const STATUS_LABELS = {
+      PENDING: 'Chờ xác nhận',
+      CONFIRMED: 'Đã xác nhận',
+      CHECKED_IN: 'Đang lưu trú',
+      CHECKED_OUT: 'Đã trả phòng',
+      CANCELLED: 'Đã hủy',
+    };
+
+    let currentUser = null;
+    let allBookings = [];
+    let currentFilter = 'ALL';
+    let pendingCancelId = null;
+
+    let detailModal = null;
+    let cancelModal = null;
+
+    function calcNights(checkIn, checkOut) {
+      const start = new Date(`${checkIn}T00:00:00`);
+      const end = new Date(`${checkOut}T00:00:00`);
+      const diff = Math.round((end - start) / (1000 * 60 * 60 * 24));
+      return Math.max(1, diff);
+    }
+
+    function getThumb(roomType) {
+      if (roomType && roomType.image_url) return roomType.image_url;
+      const name = roomType ? roomType.name : '';
+      return ROOM_THUMBS[name] || 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80';
+    }
+
+    function updateKpis() {
+      document.getElementById('kpiTotal').textContent = allBookings.length;
+      document.getElementById('kpiUpcoming').textContent = allBookings.filter((b) =>
+        ['PENDING', 'CONFIRMED'].includes(b.status)
+      ).length;
+      document.getElementById('kpiCheckedIn').textContent = allBookings.filter(
+        (b) => b.status === 'CHECKED_IN'
+      ).length;
+      document.getElementById('kpiCompleted').textContent = allBookings.filter(
+        (b) => b.status === 'CHECKED_OUT'
+      ).length;
+    }
+
+    function getFilteredBookings() {
+      if (currentFilter === 'ALL') return allBookings;
+      if (currentFilter === 'UPCOMING') {
+        return allBookings.filter((b) => ['PENDING', 'CONFIRMED'].includes(b.status));
+      }
+      return allBookings.filter((b) => b.status === currentFilter);
+    }
+
+    function renderBookings() {
+      const listEl = document.getElementById('bookingsList');
+      const emptyEl = document.getElementById('bookingsEmpty');
+      const items = getFilteredBookings();
+
+      if (items.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('d-none');
+        return;
+      }
+
+      emptyEl.classList.add('d-none');
+
+      listEl.innerHTML = items
+        .map((b) => {
+          const rt = b.room_type || { id: b.room_type_id, name: 'Phòng', base_price: 0 };
+          const nights = calcNights(b.check_in_date, b.check_out_date);
+          const roomTotal = nights * Number(rt.base_price || 0);
+          const canCancel = ['PENDING', 'CONFIRMED'].includes(b.status);
+          const statusLabel = STATUS_LABELS[b.status] || b.status;
+
+          const roomBadge = b.room
+            ? `<span class="badge bg-dark-subtle text-dark rounded-pill"><i class="bi bi-door-closed me-1"></i>Phòng ${escapeHtml(b.room.room_number)}</span>`
+            : `<span class="badge bg-light text-muted border rounded-pill">Chưa gán số phòng</span>`;
+
+          return `
+            <article class="booking-item-card">
+              <div class="row g-0">
+                <div class="col-md-4 col-lg-3">
+                  <img src="${escapeHtml(getThumb(rt))}" alt="Phòng ${escapeHtml(rt.name)}" class="booking-thumb" />
+                </div>
+                <div class="col-md-8 col-lg-9 p-3 p-md-4 d-flex flex-column justify-content-between">
+                  <div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                      <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                          <span class="text-muted fw-bold small">#${b.id}</span>
+                          <h5 class="fw-bold mb-0">Phòng ${escapeHtml(rt.name)}</h5>
+                          ${roomBadge}
+                        </div>
+                        <div class="small text-muted mt-1">
+                          <i class="bi bi-people me-1"></i>${b.guest_count} khách ·
+                          <i class="bi bi-clock ms-2 me-1"></i>Đặt ngày ${formatDate(b.created_at)}
+                        </div>
+                      </div>
+                      <span class="badge-status status-${b.status}">${statusLabel}</span>
+                    </div>
+
+                    <div class="stay-timeline my-3">
+                      <div>
+                        <div class="small text-muted">Nhận phòng</div>
+                        <div class="fw-bold">${formatDate(b.check_in_date)}</div>
+                      </div>
+                      <div class="stay-timeline-line"></div>
+                      <span class="stay-nights-pill">${nights} đêm</span>
+                      <div class="stay-timeline-line"></div>
+                      <div class="text-end">
+                        <div class="small text-muted">Trả phòng</div>
+                        <div class="fw-bold">${formatDate(b.check_out_date)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 pt-2 border-top">
+                    <div>
+                      <span class="small text-muted">Tiền phòng (${nights} đêm):</span>
+                      <span class="fw-bold text-primary-custom fs-5 ms-1">${formatCurrency(roomTotal)}</span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
+                        onclick="openBookingDetail(${b.id})"
+                      >
+                        <i class="bi bi-receipt me-1"></i>Chi tiết
+                      </button>
+
+                      ${
+                        canCancel
+                          ? `<button
+                              type="button"
+                              class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold"
+                              onclick="openCancelModal(${b.id})"
+                            >
+                              <i class="bi bi-x-circle me-1"></i>Hủy đặt phòng
+                            </button>`
+                          : `<a
+                              href="index.html?room_type=${rt.id}"
+                              class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold"
+                            >
+                              <i class="bi bi-arrow-repeat me-1"></i>Đặt lại
+                            </a>`
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    async function openBookingDetail(bookingId) {
+      const booking = allBookings.find((b) => Number(b.id) === Number(bookingId));
+      if (!booking) return;
+
+      const rt = booking.room_type || { name: 'Phòng', base_price: 0 };
+      const nights = calcNights(booking.check_in_date, booking.check_out_date);
+      const roomCharge = nights * Number(rt.base_price || 0);
+
+      document.getElementById('detailModalTitle').textContent = `Chi tiết đơn #${booking.id}`;
+      const bodyEl = document.getElementById('detailModalBody');
+
+      let invoiceHtml = '';
+      if (['CHECKED_IN', 'CHECKED_OUT'].includes(booking.status)) {
+        try {
+          const inv = await api(`/bookings/${booking.id}/invoice`);
+          const servicesRows =
+            inv.services && inv.services.length > 0
+              ? inv.services
+                  .map(
+                    (s) => `
+                    <tr>
+                      <td>${escapeHtml(s.service_name)}</td>
+                      <td class="text-center">${s.quantity} ${escapeHtml(s.unit)}</td>
+                      <td class="text-end">${formatCurrency(s.total_price)}</td>
+                    </tr>
+                  `
+                  )
+                  .join('')
+              : '<tr><td colspan="3" class="text-center text-muted small">Không có dịch vụ phát sinh</td></tr>';
+
+          invoiceHtml = `
+            <div class="mt-3 pt-3 border-top">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Hóa đơn &amp; Dịch vụ phát sinh</h6>
+                <span class="badge ${inv.payment_status === 'PAID' ? 'bg-success' : 'bg-warning text-dark'} rounded-pill">
+                  ${inv.payment_status === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                </span>
+              </div>
+              <table class="table table-sm table-bordered align-middle mb-2">
+                <thead class="table-light">
+                  <tr>
+                    <th>Dịch vụ</th>
+                    <th class="text-center">SL</th>
+                    <th class="text-end">Thành tiền</th>
+                  </tr>
+                </thead>
+                <tbody>${servicesRows}</tbody>
+              </table>
+              <div class="d-flex justify-content-between small text-muted">
+                <span>Tiền phòng (${inv.nights} đêm)</span>
+                <span>${formatCurrency(inv.room_charge)}</span>
+              </div>
+              <div class="d-flex justify-content-between small text-muted">
+                <span>Dịch vụ phát sinh</span>
+                <span>${formatCurrency(inv.service_charge)}</span>
+              </div>
+              <div class="d-flex justify-content-between fw-bold fs-5 text-primary-custom mt-2 pt-2 border-top">
+                <span>Tổng cộng</span>
+                <span>${formatCurrency(inv.total_amount)}</span>
+              </div>
+            </div>
+          `;
+        } catch (_) {
+          // Bỏ qua nếu chưa có hóa đơn
+        }
+      }
+
+      bodyEl.innerHTML = `
+        <div class="p-3 rounded-3 bg-light border mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold fs-5">Phòng ${escapeHtml(rt.name)}</span>
+            <span class="badge-status status-${booking.status}">${STATUS_LABELS[booking.status] || booking.status}</span>
+          </div>
+          <div class="row g-2 small text-secondary">
+            <div class="col-sm-6"><i class="bi bi-person me-1"></i>Khách: <strong>${escapeHtml(booking.customer_name)}</strong></div>
+            <div class="col-sm-6"><i class="bi bi-telephone me-1"></i>SĐT: <strong>${escapeHtml(booking.customer_phone)}</strong></div>
+            <div class="col-sm-6"><i class="bi bi-calendar-event me-1"></i>Nhận phòng: <strong>${formatDate(booking.check_in_date)}</strong></div>
+            <div class="col-sm-6"><i class="bi bi-calendar2-check me-1"></i>Trả phòng: <strong>${formatDate(booking.check_out_date)}</strong></div>
+            <div class="col-sm-6"><i class="bi bi-people me-1"></i>Số khách: <strong>${booking.guest_count} người</strong></div>
+            <div class="col-sm-6"><i class="bi bi-door-closed me-1"></i>Số phòng: <strong>${booking.room ? escapeHtml(booking.room.room_number) : 'Gán khi Check-in'}</strong></div>
+          </div>
+          ${
+            booking.note
+              ? `<div class="mt-2 pt-2 border-top small"><span class="text-muted">Ghi chú:</span> ${escapeHtml(booking.note)}</div>`
+              : ''
+          }
+        </div>
+
+        ${
+          invoiceHtml ||
+          `<div class="d-flex justify-content-between align-items-center p-3 rounded-3 border">
+            <span class="text-muted">Tiền phòng dự kiến (${nights} đêm × ${formatCurrency(rt.base_price)})</span>
+            <span class="fw-bold fs-5 text-primary-custom">${formatCurrency(roomCharge)}</span>
+          </div>`
+        }
+      `;
+
+      detailModal.show();
+    }
+
+    function openCancelModal(bookingId) {
+      const booking = allBookings.find((b) => Number(b.id) === Number(bookingId));
+      if (!booking) return;
+
+      pendingCancelId = booking.id;
+      const rtName = booking.room_type ? booking.room_type.name : '';
+      document.getElementById('cancelModalDesc').textContent =
+        `Bạn muốn hủy đơn #${booking.id} (Phòng ${rtName}, ${formatDate(booking.check_in_date)} – ${formatDate(booking.check_out_date)})?`;
+      cancelModal.show();
+    }
+
+    async function loadMyBookings() {
+      const loadingEl = document.getElementById('bookingsLoading');
+      loadingEl.classList.remove('d-none');
+
+      try {
+        const list = await api(`/bookings?customer_id=${currentUser.id}`);
+        allBookings = Array.isArray(list) ? list : [];
+        updateKpis();
+        renderBookings();
+      } catch (err) {
+        showToast(err.message || 'Không tải được lịch sử đặt phòng', 'danger');
+      } finally {
+        loadingEl.classList.add('d-none');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      currentUser = requireRole('CUSTOMER');
+      if (!currentUser) return;
+
+      renderNavbar();
+      document.getElementById('customerGreeting').textContent =
+        `Xin chào ${currentUser.full_name || currentUser.email} — theo dõi và quản lý các chuyến lưu trú của bạn`;
+
+      detailModal = new bootstrap.Modal(document.getElementById('bookingDetailModal'));
+      cancelModal = new bootstrap.Modal(document.getElementById('cancelConfirmModal'));
+
+      loadMyBookings();
+
+      document.querySelectorAll('#bookingFilterPills .filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#bookingFilterPills .filter-pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFilter = btn.dataset.status;
+          renderBookings();
+        });
+      });
+
+      document.getElementById('btnRefreshBookings').addEventListener('click', loadMyBookings);
+
+      document.getElementById('btnConfirmCancel').addEventListener('click', async () => {
+        if (!pendingCancelId) return;
+
+        const btn = document.getElementById('btnConfirmCancel');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang hủy...';
+
+        try {
+          await api(`/bookings/${pendingCancelId}/cancel`, { method: 'POST' });
+          cancelModal.hide();
+          showToast(`Đã hủy đơn đặt phòng #${pendingCancelId}`, 'success');
+          pendingCancelId = null;
+          await loadMyBookings();
+        } catch (err) {
+          showToast(err.message || 'Không thể hủy đơn đặt phòng', 'danger');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Xác nhận hủy đơn';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
