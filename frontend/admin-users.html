@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duyệt nhân viên - Hotel QLKS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container py-3 flex-grow-1 d-flex flex-column gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <h1 class="page-title">Duyệt tài khoản nhân viên</h1>
+      <span class="text-secondary-custom" id="pendingSummaryBadge">Đang chờ duyệt: <strong id="pendingTotalCount">0</strong></span>
+      <button type="button" id="btnRefreshUsers" class="btn btn-outline-secondary ms-auto">Làm mới</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <section class="card card-custom">
+      <div class="underline-tabs px-3" id="statusTabs" role="tablist">
+        <button type="button" class="underline-tab active" role="tab" aria-selected="true" data-status="PENDING">Chờ duyệt<span class="underline-tab-count" id="tabCountPending">0</span></button>
+        <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="ACTIVE">Đang hoạt động<span class="underline-tab-count" id="tabCountActive">0</span></button>
+        <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="REJECTED">Đã từ chối<span class="underline-tab-count" id="tabCountRejected">0</span></button>
+        <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="ALL">Tất cả<span class="underline-tab-count" id="tabCountAll">0</span></button>
+      </div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Họ và tên</th>
+              <th>Email</th>
+              <th>Điện thoại</th>
+              <th>Vị trí</th>
+              <th>Ngày đăng ký</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal xác nhận Duyệt / Từ chối -->
+  <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-semibold" id="confirmActionLabel">Xác nhận thao tác</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body" id="confirmActionBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+          <button type="button" id="btnConfirmAction" class="btn btn-primary">Xác nhận</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/navbar.js"></script>
+
+  <script>
+    const currentUser = requireRole('ADMIN');
+    if (currentUser) {
+      renderNavbar();
+    }
+
+    const STAFF_ROLE_META = {
+      RECEPTIONIST: { label: 'Lễ tân', badgeClass: 'bg-info text-dark' },
+      HOUSEKEEPING: { label: 'Dọn phòng', badgeClass: 'bg-warning text-dark' },
+    };
+
+    const USER_STATUS_META = {
+      PENDING: { label: 'Chờ duyệt', badgeClass: 'status-PENDING' },
+      ACTIVE: { label: 'Đang hoạt động', badgeClass: 'status-CHECKED_IN' },
+      REJECTED: { label: 'Đã từ chối', badgeClass: 'status-CANCELLED' },
+    };
+
+    let currentStatusFilter = 'PENDING';
+    let currentUsers = [];
+    let pendingAction = null; // { userId, nextStatus, fullName, email }
+    let confirmModal = null;
+
+    function showPageAlert(msg, type = 'danger') {
+      const el = document.getElementById('pageAlert');
+      el.className = `alert alert-${type}`;
+      el.textContent = msg;
+    }
+
+    function hidePageAlert() {
+      const el = document.getElementById('pageAlert');
+      el.className = 'alert d-none';
+      el.textContent = '';
+    }
+
+    function updateCounts(counts) {
+      const c = counts || { PENDING: 0, ACTIVE: 0, REJECTED: 0, ALL: 0 };
+      document.getElementById('pendingTotalCount').textContent = c.PENDING;
+      document.getElementById('tabCountPending').textContent = c.PENDING;
+      document.getElementById('tabCountActive').textContent = c.ACTIVE;
+      document.getElementById('tabCountRejected').textContent = c.REJECTED;
+      document.getElementById('tabCountAll').textContent = c.ALL;
+    }
+
+    function renderUsersTable() {
+      const tbody = document.getElementById('usersTableBody');
+      if (currentUsers.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="text-center text-muted py-5">
+              Không có tài khoản nhân viên nào ở trạng thái này.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = currentUsers
+        .map((u) => {
+          const roleMeta = STAFF_ROLE_META[u.role] || { label: u.role, badgeClass: 'bg-secondary' };
+          const statusMeta = USER_STATUS_META[u.status] || { label: u.status, badgeClass: 'bg-secondary' };
+
+          let actionHtml = '<span class="text-muted-custom">Đã xử lý</span>';
+          if (u.status === 'PENDING') {
+            actionHtml = `
+              <div class="d-inline-flex gap-1">
+                <button type="button" class="btn btn-outline-primary btn-sm btn-approve" data-id="${u.id}">Duyệt</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm btn-reject" data-id="${u.id}">Từ chối</button>
+              </div>
+            `;
+          }
+
+          return `
+            <tr>
+              <td class="mono">#${u.id}</td>
+              <td class="fw-medium">${escapeHtml(u.full_name)}</td>
+              <td>${escapeHtml(u.email)}</td>
+              <td class="mono">${escapeHtml(u.phone || '—')}</td>
+              <td>${roleMeta.label}</td>
+              <td>${formatDate(u.created_at)}</td>
+              <td><span class="badge-status ${statusMeta.badgeClass}">${statusMeta.label}</span></td>
+              <td class="text-end">${actionHtml}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tbody.querySelectorAll('.btn-approve').forEach((btn) => {
+        btn.addEventListener('click', () => openConfirmModal(Number(btn.dataset.id), 'ACTIVE'));
+      });
+      tbody.querySelectorAll('.btn-reject').forEach((btn) => {
+        btn.addEventListener('click', () => openConfirmModal(Number(btn.dataset.id), 'REJECTED'));
+      });
+    }
+
+    function openConfirmModal(userId, nextStatus) {
+      const user = currentUsers.find((u) => u.id === userId);
+      if (!user) return;
+      pendingAction = { userId, nextStatus, fullName: user.full_name, email: user.email };
+
+      const isApprove = nextStatus === 'ACTIVE';
+      document.getElementById('confirmActionLabel').textContent = isApprove
+        ? 'Xác nhận duyệt nhân viên'
+        : 'Xác nhận từ chối nhân viên';
+
+      document.getElementById('confirmActionBody').innerHTML = isApprove
+        ? `Bạn có chắc muốn <strong>DUYỆT</strong> tài khoản của <strong>${escapeHtml(user.full_name)}</strong> (${escapeHtml(user.email)})? Nhân viên này sẽ có thể đăng nhập ngay.`
+        : `Bạn có chắc muốn <strong>TỪ CHỐI</strong> yêu cầu đăng ký của <strong>${escapeHtml(user.full_name)}</strong> (${escapeHtml(user.email)})?`;
+
+      const confirmBtn = document.getElementById('btnConfirmAction');
+      confirmBtn.className = 'btn btn-primary';
+      confirmBtn.textContent = isApprove ? 'Duyệt tài khoản' : 'Từ chối';
+      confirmModal.show();
+    }
+
+    async function handleConfirmStatusChange() {
+      if (!pendingAction) return;
+      const btn = document.getElementById('btnConfirmAction');
+      btn.disabled = true;
+
+      try {
+        await api(`/admin/users/${pendingAction.userId}/status`, {
+          method: 'PATCH',
+          body: { status: pendingAction.nextStatus },
+        });
+        confirmModal.hide();
+        showToast(
+          pendingAction.nextStatus === 'ACTIVE'
+            ? `Đã duyệt tài khoản ${pendingAction.fullName}`
+            : `Đã từ chối tài khoản ${pendingAction.fullName}`,
+          pendingAction.nextStatus === 'ACTIVE' ? 'success' : 'warning'
+        );
+        await loadUsers();
+      } catch (err) {
+        confirmModal.hide();
+        showPageAlert(err.message || 'Cập nhật trạng thái thất bại');
+      } finally {
+        btn.disabled = false;
+        pendingAction = null;
+      }
+    }
+
+    async function loadUsers() {
+      hidePageAlert();
+      try {
+        const res = await api(`/admin/users?status=${encodeURIComponent(currentStatusFilter)}`);
+        // Hỗ trợ backend trả về { users, counts } hoặc mảng trực tiếp
+        if (Array.isArray(res)) {
+          currentUsers = res;
+        } else {
+          currentUsers = res.users || [];
+          updateCounts(res.counts);
+        }
+        renderUsersTable();
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể tải danh sách nhân viên');
+      }
+    }
+
+    function initAdminUsersPage() {
+      confirmModal = new bootstrap.Modal(document.getElementById('confirmActionModal'));
+      document.getElementById('btnConfirmAction').addEventListener('click', handleConfirmStatusChange);
+      document.getElementById('btnRefreshUsers').addEventListener('click', loadUsers);
+
+      document.querySelectorAll('#statusTabs .underline-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#statusTabs .underline-tab').forEach((t) => {
+            t.classList.remove('active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.add('active');
+          currentStatusFilter = tab.dataset.status;
+          loadUsers();
+        });
+      });
+
+      loadUsers();
+    }
+
+    if (currentUser) {
+      initAdminUsersPage();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sơ đồ phòng - Hotel QLKS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container py-3 flex-grow-1 d-flex flex-column gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <h1 class="page-title">Sơ đồ phòng</h1>
+      <div class="status-summary-line" id="statsBar">
+        <span class="status-summary-item"><span class="status-dot-10 room-available" aria-hidden="true"></span>Trống <strong id="statAvailable">0</strong></span>
+        <span class="status-summary-item"><span class="status-dot-10 room-occupied" aria-hidden="true"></span>Có khách <strong id="statOccupied">0</strong></span>
+        <span class="status-summary-item"><span class="status-dot-10 room-cleaning" aria-hidden="true"></span>Chờ dọn <strong id="statCleaning">0</strong></span>
+        <span class="status-summary-item"><span class="status-dot-10 room-maintenance" aria-hidden="true"></span>Bảo trì <strong id="statMaintenance">0</strong></span>
+      </div>
+      <div class="ms-auto d-flex gap-2">
+        <button type="button" id="btnRefresh" class="btn btn-outline-secondary">Làm mới</button>
+        <a href="staff-bookings.html" class="btn btn-primary">Tạo đơn / Check-in</a>
+      </div>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="card card-custom p-3">
+      <div class="d-flex flex-wrap align-items-end gap-3">
+        <div>
+          <label for="searchRoom" class="form-label">Tìm phòng / khách</label>
+          <input type="search" id="searchRoom" class="form-control" placeholder="VD: 202 hoặc Nguyễn" style="width: 220px;">
+        </div>
+        <div>
+          <label for="filterFloor" class="form-label">Tầng</label>
+          <select id="filterFloor" class="form-select"><option value="ALL">Tất cả</option></select>
+        </div>
+        <div>
+          <label for="filterRoomType" class="form-label">Loại phòng</label>
+          <select id="filterRoomType" class="form-select"><option value="ALL">Tất cả</option></select>
+        </div>
+        <div>
+          <label for="filterStatus" class="form-label">Trạng thái</label>
+          <select id="filterStatus" class="form-select">
+            <option value="ALL">Tất cả</option>
+            <option value="AVAILABLE">Trống</option>
+            <option value="OCCUPIED">Có khách</option>
+            <option value="CLEANING">Chờ dọn</option>
+            <option value="MAINTENANCE">Bảo trì</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="floorsContainer" class="room-board-frame"></div>
+
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <section class="card card-custom h-100">
+          <h2 class="card-header h6 mb-0 py-2">Khách đến hôm nay <span class="text-muted-custom fw-normal" id="arrivalsCount">(0)</span></h2>
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>Mã</th><th>Khách</th><th>Loại</th><th>Đêm</th><th></th></tr></thead>
+              <tbody id="arrivalsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div class="col-12 col-lg-6">
+        <section class="card card-custom h-100">
+          <h2 class="card-header h6 mb-0 py-2">Khách đi hôm nay <span class="text-muted-custom fw-normal" id="departuresCount">(0)</span></h2>
+          <div class="table-responsive">
+            <table class="table">
+              <thead><tr><th>Phòng</th><th>Khách</th><th>Hóa đơn</th><th></th></tr></thead>
+              <tbody id="departuresBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal chi tiết phòng -->
+  <div class="modal fade" id="roomDetailModal" tabindex="-1" aria-labelledby="roomDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-semibold" id="roomDetailModalLabel">Chi tiết phòng</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body" id="roomDetailBody"></div>
+        <div class="modal-footer" id="roomDetailFooter">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/navbar.js"></script>
+
+  <script>
+    const currentUser = requireRole('RECEPTIONIST');
+    if (currentUser) {
+      renderNavbar();
+    }
+
+    const ROOM_STATUS_META = {
+      AVAILABLE: { label: 'Trống', className: 'room-available' },
+      OCCUPIED: { label: 'Có khách', className: 'room-occupied' },
+      CLEANING: { label: 'Chờ dọn', className: 'room-cleaning' },
+      MAINTENANCE: { label: 'Bảo trì', className: 'room-maintenance' },
+    };
+
+    // Mã loại phòng ngắn hiển thị trên ô phòng
+    const ROOM_TYPE_CODES = { Standard: 'STD', Deluxe: 'DLX', Suite: 'STE' };
+    function roomTypeCode(name) {
+      if (!name) return '—';
+      return ROOM_TYPE_CODES[name] || name.slice(0, 3).toUpperCase();
+    }
+
+    // Ngày hôm nay dạng YYYY-MM-DD theo giờ máy
+    function todayYmd() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function shortDate(ymd) {
+      if (!ymd) return '';
+      const [, m, d] = String(ymd).slice(0, 10).split('-');
+      return `${d}/${m}`;
+    }
+
+    function nightsBetween(a, b) {
+      const ms = new Date(String(b).slice(0, 10)) - new Date(String(a).slice(0, 10));
+      return Math.max(1, Math.round(ms / 86400000));
+    };
+
+    let allRooms = [];
+    let roomTypes = [];
+    let roomModalInstance = null;
+
+    function showPageError(msg) {
+      const el = document.getElementById('pageAlert');
+      el.className = 'alert alert-danger';
+      el.textContent = msg;
+    }
+
+    function hidePageError() {
+      const el = document.getElementById('pageAlert');
+      el.className = 'alert d-none';
+      el.textContent = '';
+    }
+
+    function updateStats(rooms) {
+      document.getElementById('statAvailable').textContent = rooms.filter((r) => r.status === 'AVAILABLE').length;
+      document.getElementById('statOccupied').textContent = rooms.filter((r) => r.status === 'OCCUPIED').length;
+      document.getElementById('statCleaning').textContent = rooms.filter((r) => r.status === 'CLEANING').length;
+      document.getElementById('statMaintenance').textContent = rooms.filter((r) => r.status === 'MAINTENANCE').length;
+    }
+
+    function renderRoomTypeFilter(types) {
+      const select = document.getElementById('filterRoomType');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="ALL">Tất cả</option>';
+      types.forEach((rt) => {
+        const opt = document.createElement('option');
+        opt.value = String(rt.id);
+        opt.textContent = rt.name;
+        select.appendChild(opt);
+      });
+      if ([...select.options].some((o) => o.value === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function renderFloorFilter(rooms) {
+      const select = document.getElementById('filterFloor');
+      const currentVal = select.value;
+      const floors = [...new Set(rooms.map((r) => r.floor))].sort((x, y) => x - y);
+      select.innerHTML = '<option value="ALL">Tất cả</option>' +
+        floors.map((f) => `<option value="${f}">Tầng ${f}</option>`).join('');
+      if ([...select.options].some((o) => o.value === currentVal)) select.value = currentVal;
+    }
+
+    function renderFloors() {
+      const statusFilter = document.getElementById('filterStatus').value;
+      const typeFilter = document.getElementById('filterRoomType').value;
+      const floorFilter = document.getElementById('filterFloor').value;
+      const keyword = document.getElementById('searchRoom').value.trim().toLowerCase();
+      const container = document.getElementById('floorsContainer');
+
+      const filtered = allRooms.filter((r) => {
+        if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+        if (typeFilter !== 'ALL' && String(r.room_type_id) !== typeFilter) return false;
+        if (floorFilter !== 'ALL' && String(r.floor) !== floorFilter) return false;
+        if (keyword) {
+          const guest = r.current_booking ? String(r.current_booking.customer_name || '').toLowerCase() : '';
+          if (!String(r.room_number).toLowerCase().includes(keyword) && !guest.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="m-0 p-4 text-center text-secondary-custom">Không có phòng nào phù hợp với bộ lọc.</p>';
+        return;
+      }
+
+      // Nhóm phòng theo tầng, mỗi tầng là một hàng
+      const floorMap = new Map();
+      filtered.forEach((room) => {
+        if (!floorMap.has(room.floor)) floorMap.set(room.floor, []);
+        floorMap.get(room.floor).push(room);
+      });
+
+      const floors = [...floorMap.keys()].sort((x, y) => x - y);
+      container.innerHTML = floors
+        .map((floor) => {
+          const floorRooms = floorMap.get(floor);
+          const freeCount = allRooms.filter((r) => r.floor === floor && r.status === 'AVAILABLE').length;
+          const tilesHtml = floorRooms
+            .map((room) => {
+              const meta = ROOM_STATUS_META[room.status] || ROOM_STATUS_META.AVAILABLE;
+              const typeName = room.room_type ? room.room_type.name : '';
+              const isOccupied = room.status === 'OCCUPIED' && room.current_booking;
+              const mid = isOccupied ? escapeHtml(room.current_booking.customer_name) : meta.label;
+              let sub = 'Sẵn sàng';
+              if (isOccupied) sub = `Trả ${shortDate(room.current_booking.check_out_date)}`;
+              else if (room.status === 'CLEANING') sub = 'Khách vừa trả';
+              else if (room.status === 'MAINTENANCE') sub = 'Không nhận khách';
+
+              return `
+                <button type="button" class="room-tile ${meta.className}" data-room-id="${room.id}"
+                  aria-label="Phòng ${escapeHtml(room.room_number)}, ${escapeHtml(typeName)}, ${meta.label}">
+                  <span class="room-tile-top">
+                    <span class="room-tile-num">${escapeHtml(room.room_number)}</span>
+                    <span class="room-tile-code">${roomTypeCode(typeName)}</span>
+                  </span>
+                  <span class="room-tile-mid">${mid}</span>
+                  <span class="room-tile-sub">${sub}</span>
+                </button>
+              `;
+            })
+            .join('');
+
+          return `
+            <div class="floor-row">
+              <div class="floor-label-col">
+                <span class="fw-semibold">Tầng ${floor}</span>
+                <span class="text-muted-custom" style="font-size: 12px;">${freeCount} trống</span>
+              </div>
+              <div class="floor-rooms-grid">${tilesHtml}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('.room-tile').forEach((tile) => {
+        tile.addEventListener('click', () => openRoomDetailModal(Number(tile.dataset.roomId)));
+      });
+    }
+
+    // Hai bảng "Khách đến hôm nay" và "Khách đi hôm nay"
+    function renderTodayTables(bookings) {
+      const today = todayYmd();
+      const arrivals = bookings.filter((b) => b.status === 'CONFIRMED' && String(b.check_in_date).slice(0, 10) === today);
+      const departures = bookings.filter((b) => b.status === 'CHECKED_IN' && String(b.check_out_date).slice(0, 10) === today);
+
+      document.getElementById('arrivalsCount').textContent = `(${arrivals.length})`;
+      document.getElementById('departuresCount').textContent = `(${departures.length})`;
+
+      document.getElementById('arrivalsBody').innerHTML = arrivals.length
+        ? arrivals.map((b) => `
+            <tr>
+              <td class="mono">#${b.id}</td>
+              <td>${escapeHtml(b.customer_name)}</td>
+              <td>${escapeHtml(b.room_type ? b.room_type.name : '')}</td>
+              <td>${nightsBetween(b.check_in_date, b.check_out_date)}</td>
+              <td class="text-end"><a href="staff-bookings.html?checkin=${b.id}" class="btn-link-action">Check-in</a></td>
+            </tr>`).join('')
+        : '<tr><td colspan="5" class="text-secondary-custom">Không có khách đến hôm nay.</td></tr>';
+
+      document.getElementById('departuresBody').innerHTML = departures.length
+        ? departures.map((b) => {
+            const paid = b.invoice_status === 'PAID';
+            return `
+            <tr>
+              <td class="mono">${escapeHtml(b.room ? b.room.room_number : '—')}</td>
+              <td>${escapeHtml(b.customer_name)}</td>
+              <td style="color: ${paid ? '#116329' : '#7A5200'};">${paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</td>
+              <td class="text-end"><a href="staff-invoice.html?booking_id=${b.id}" class="btn-link-action">Mở hóa đơn</a></td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="4" class="text-secondary-custom">Không có khách đi hôm nay.</td></tr>';
+    }
+
+    function openRoomDetailModal(roomId) {
+      const room = allRooms.find((r) => r.id === roomId);
+      if (!room) return;
+
+      const meta = ROOM_STATUS_META[room.status] || ROOM_STATUS_META.AVAILABLE;
+      const rt = room.room_type || {};
+
+      document.getElementById('roomDetailModalLabel').textContent = `Phòng ${room.room_number} · Tầng ${room.floor}`;
+
+      let occupiedHtml = '';
+      if (room.status === 'OCCUPIED' && room.current_booking) {
+        occupiedHtml = `
+          <div class="mt-3 p-3 border" style="border-radius: var(--radius); background: var(--surface-subtle);">
+            <div class="fw-semibold mb-2">Khách đang lưu trú</div>
+            <div class="small mb-1"><strong>Khách hàng:</strong> ${escapeHtml(room.current_booking.customer_name)}</div>
+            <div class="small mb-1"><strong>SĐT:</strong> ${escapeHtml(room.current_booking.customer_phone || '—')}</div>
+            <div class="small mb-0"><strong>Ngày trả phòng:</strong> ${formatDate(room.current_booking.check_out_date)}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById('roomDetailBody').innerHTML = `
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="text-muted">Trạng thái hiện tại</span>
+          <span class="badge-status ${meta.className}" style="border-radius: 3px;">${meta.label}</span>
+        </div>
+        <ul class="list-group list-group-flush border rounded">
+          <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Loại phòng</span>
+            <span class="fw-semibold">${escapeHtml(rt.name || '—')}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Giá niêm yết</span>
+            <span class="fw-semibold text-primary-custom">${formatCurrency(rt.base_price || 0)} / đêm</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Sức chứa tối đa</span>
+            <span class="fw-semibold">${rt.capacity || 0} người</span>
+          </li>
+        </ul>
+        ${occupiedHtml}
+      `;
+
+      const footerEl = document.getElementById('roomDetailFooter');
+      if (room.status === 'OCCUPIED' && room.current_booking) {
+        footerEl.innerHTML = `
+          <a href="staff-invoice.html?booking_id=${room.current_booking.id}" class="btn btn-primary btn-sm">
+            Xem hóa đơn
+          </a>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+        `;
+      } else if (room.status === 'AVAILABLE') {
+        footerEl.innerHTML = `
+          <a href="staff-bookings.html" class="btn btn-outline-primary btn-sm">
+            Đi tới Check-in/out
+          </a>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+        `;
+      } else {
+        footerEl.innerHTML = `<button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>`;
+      }
+
+      roomModalInstance.show();
+    }
+
+    async function loadRoomsData(showSuccessToast = false) {
+      hidePageError();
+      const btn = document.getElementById('btnRefresh');
+      btn.disabled = true;
+      try {
+        const [roomsData, typesData, bookingsData] = await Promise.all([api('/rooms'), api('/room-types'), api('/bookings')]);
+        allRooms = roomsData;
+        roomTypes = typesData;
+        updateStats(allRooms);
+        renderRoomTypeFilter(roomTypes);
+        renderFloorFilter(allRooms);
+        renderFloors();
+        renderTodayTables(Array.isArray(bookingsData) ? bookingsData : (bookingsData.bookings || []));
+        if (showSuccessToast) {
+          showToast('Đã làm mới sơ đồ phòng', 'info');
+        }
+      } catch (err) {
+        showPageError(err.message || 'Không thể tải danh sách phòng');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function initStaffRoomsPage() {
+      roomModalInstance = new bootstrap.Modal(document.getElementById('roomDetailModal'));
+      document.getElementById('filterStatus').addEventListener('change', renderFloors);
+      document.getElementById('filterRoomType').addEventListener('change', renderFloors);
+      document.getElementById('filterFloor').addEventListener('change', renderFloors);
+      document.getElementById('searchRoom').addEventListener('input', renderFloors);
+      document.getElementById('btnRefresh').addEventListener('click', () => loadRoomsData(true));
+      loadRoomsData(false);
+    }
+
+    if (currentUser) {
+      initStaffRoomsPage();
+    }
+  </script>
+</body>
+</html>

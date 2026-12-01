@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Check-in / Check-out - Hotel QLKS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container py-3 flex-grow-1 d-flex flex-column gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <h1 class="page-title">Đặt phòng</h1>
+      <div class="ms-auto d-flex flex-wrap gap-2">
+        <label for="searchInput" class="visually-hidden">Tìm theo tên hoặc số điện thoại</label>
+        <input type="search" id="searchInput" class="form-control" placeholder="Tìm tên / SĐT" style="width: 220px;">
+        <button type="button" id="btnOpenWalkin" class="btn btn-primary">Tạo đơn tại quầy</button>
+      </div>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="bookings-workspace">
+      <section class="bookings-main card card-custom">
+        <div class="underline-tabs px-3" id="bookingTabs" role="tablist">
+          <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="PENDING">Chờ xác nhận<span class="underline-tab-count" id="countPending">0</span></button>
+          <button type="button" class="underline-tab active" role="tab" aria-selected="true" data-status="CONFIRMED">Chờ check-in<span class="underline-tab-count" id="countConfirmed">0</span></button>
+          <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="CHECKED_IN">Đang ở<span class="underline-tab-count" id="countCheckedIn">0</span></button>
+          <button type="button" class="underline-tab" role="tab" aria-selected="false" data-status="ALL">Tất cả<span class="underline-tab-count" id="countAll">0</span></button>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Khách</th>
+                <th>SĐT</th>
+                <th>Loại</th>
+                <th>Phòng</th>
+                <th>Nhận</th>
+                <th>Trả</th>
+                <th>Trạng thái</th>
+                <th class="text-end">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsTableBody"></tbody>
+          </table>
+        </div>
+        <p class="m-0 px-3 py-2 text-muted-custom" style="border-top: 1px solid var(--border-subtle);">Đơn đặt online chưa có số phòng. Phòng được gán khi check-in.</p>
+      </section>
+
+      <!-- Panel Check-in bên phải (thay cho modal) -->
+      <aside id="checkinPanel" class="checkin-side-panel d-none" aria-labelledby="checkinPanelTitle">
+        <form id="checkinForm">
+          <div class="d-flex justify-content-between align-items-baseline mb-2">
+            <h2 class="h6 fw-semibold mb-0" id="checkinPanelTitle">Check-in</h2>
+            <button type="button" class="btn-link-action" id="btnCloseCheckin">Đóng</button>
+          </div>
+          <div id="checkinAlert" class="alert alert-danger d-none" role="alert"></div>
+          <div id="checkinBookingSummary" class="kv-grid pb-3 mb-3" style="border-bottom: 1px solid var(--border-subtle);"></div>
+          <fieldset>
+            <legend class="form-label" id="checkinRoomLegend">Chọn phòng đang trống</legend>
+            <div id="checkinRoomList" class="d-flex flex-column gap-2"></div>
+          </fieldset>
+          <div class="d-flex justify-content-end gap-2 mt-3 pt-3" style="border-top: 1px solid var(--border-subtle);">
+            <button type="button" class="btn btn-outline-secondary" id="btnCancelCheckin">Hủy</button>
+            <button type="submit" id="btnConfirmCheckin" class="btn btn-primary">Xác nhận check-in</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Modal 1: Tạo đơn tại quầy -->
+  <div class="modal fade" id="walkinModal" tabindex="-1" aria-labelledby="walkinModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-semibold" id="walkinModalLabel">Tạo đơn tại quầy</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <form id="walkinForm" novalidate>
+          <div class="modal-body">
+            <div id="walkinAlert" class="alert alert-danger d-none" role="alert"></div>
+            <div class="mb-3">
+              <label for="wkCustomerName" class="form-label">Họ tên khách</label>
+              <input type="text" class="form-control" id="wkCustomerName" placeholder="Nguyễn Văn A" required>
+            </div>
+            <div class="mb-3">
+              <label for="wkPhone" class="form-label">Số điện thoại</label>
+              <input type="tel" class="form-control" id="wkPhone" placeholder="0901234567" maxlength="10" required>
+            </div>
+            <div class="mb-3">
+              <label for="wkRoomType" class="form-label">Loại phòng</label>
+              <select class="form-select" id="wkRoomType" required></select>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label for="wkCheckIn" class="form-label">Ngày nhận phòng</label>
+                <input type="date" class="form-control" id="wkCheckIn" required>
+              </div>
+              <div class="col-6">
+                <label for="wkCheckOut" class="form-label">Ngày trả phòng</label>
+                <input type="date" class="form-control" id="wkCheckOut" required>
+              </div>
+            </div>
+            <div class="mb-0">
+              <label for="wkGuestCount" class="form-label">Số lượng khách</label>
+              <input type="number" class="form-control" id="wkGuestCount" min="1" value="1" required>
+              <div class="form-text" id="wkCapacityHint"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" id="btnSubmitWalkin" class="btn btn-primary">Tạo đơn</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Thêm dịch vụ phát sinh -->
+  <div class="modal fade" id="serviceModal" tabindex="-1" aria-labelledby="serviceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-semibold" id="serviceModalLabel">Thêm dịch vụ phát sinh</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <form id="serviceForm">
+          <div class="modal-body">
+            <div id="serviceAlert" class="alert alert-danger d-none" role="alert"></div>
+            <div id="serviceBookingInfo" class="small text-muted mb-3"></div>
+            <div class="mb-3">
+              <label for="serviceSelect" class="form-label">Chọn dịch vụ</label>
+              <select class="form-select" id="serviceSelect" required></select>
+            </div>
+            <div class="mb-0">
+              <label for="serviceQuantity" class="form-label">Số lượng</label>
+              <input type="number" class="form-control" id="serviceQuantity" min="1" value="1" required>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" id="btnConfirmService" class="btn btn-primary">
+              Thêm dịch vụ
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Xác nhận Check-out -->
+  <div class="modal fade" id="checkoutModal" tabindex="-1" aria-labelledby="checkoutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-semibold" id="checkoutModalLabel">Xác nhận Check-out</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body">
+          <div id="checkoutAlert" class="alert alert-danger d-none" role="alert"></div>
+          <p id="checkoutConfirmText" class="mb-0"></p>
+        </div>
+        <div class="modal-footer" id="checkoutModalFooter">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+          <button type="button" id="btnConfirmCheckout" class="btn btn-primary">Xác nhận check-out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/navbar.js"></script>
+
+  <script>
+    const currentUser = requireRole('RECEPTIONIST');
+    if (currentUser) {
+      renderNavbar();
+    }
+
+    const BOOKING_STATUS_LABEL = {
+      PENDING: 'Chờ xác nhận',
+      CONFIRMED: 'Đã xác nhận',
+      CHECKED_IN: 'Đang ở',
+      CHECKED_OUT: 'Đã trả phòng',
+      CANCELLED: 'Đã hủy',
+    };
+
+    let allBookings = [];
+    let allRooms = [];
+    let roomTypes = [];
+    let servicesList = [];
+    let currentTabStatus = 'CONFIRMED';
+    let selectedBookingId = null;
+    let checkinBookingId = null; // đơn đang mở trong panel check-in
+
+    let walkinModal, serviceModal, checkoutModal;
+
+    function getLocalTodayYmd(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function showPageAlert(htmlOrText, type = 'danger', isHtml = false) {
+      const el = document.getElementById('pageAlert');
+      el.className = `alert alert-${type}`;
+      if (isHtml) el.innerHTML = htmlOrText;
+      else el.textContent = htmlOrText;
+    }
+
+    function hidePageAlert() {
+      const el = document.getElementById('pageAlert');
+      el.className = 'alert d-none';
+      el.textContent = '';
+    }
+
+    function setBoxAlert(id, msg) {
+      const el = document.getElementById(id);
+      if (!msg) {
+        el.classList.add('d-none');
+        el.textContent = '';
+      } else {
+        el.classList.remove('d-none');
+        el.textContent = msg;
+      }
+    }
+
+    function updateTabCounts() {
+      document.getElementById('countPending').textContent = allBookings.filter((b) => b.status === 'PENDING').length;
+      document.getElementById('countConfirmed').textContent = allBookings.filter((b) => b.status === 'CONFIRMED').length;
+      document.getElementById('countCheckedIn').textContent = allBookings.filter((b) => b.status === 'CHECKED_IN').length;
+      document.getElementById('countAll').textContent = allBookings.length;
+    }
+
+    function renderBookingsTable() {
+      const tbody = document.getElementById('bookingsTableBody');
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      const filtered = allBookings.filter((b) => {
+        if (currentTabStatus !== 'ALL' && b.status !== currentTabStatus) return false;
+        if (keyword) {
+          const nameMatch = String(b.customer_name || '').toLowerCase().includes(keyword);
+          const phoneMatch = String(b.customer_phone || '').toLowerCase().includes(keyword);
+          if (!nameMatch && !phoneMatch) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="text-center text-secondary-custom py-4">
+              Không tìm thấy đơn đặt phòng nào phù hợp.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((b) => {
+          const typeName = b.room_type ? b.room_type.name : '—';
+          const roomCell = b.room
+            ? `<span class="mono">${escapeHtml(b.room.room_number)}</span>`
+            : '<span class="text-muted-custom">—</span>';
+          const statusLabel = BOOKING_STATUS_LABEL[b.status] || b.status;
+
+          let actionsHtml = '';
+          if (b.status === 'PENDING') {
+            actionsHtml = `
+              <span class="d-inline-flex flex-wrap justify-content-end gap-3">
+                <button type="button" class="btn-link-action btn-confirm-booking" data-id="${b.id}">Xác nhận</button>
+                <button type="button" class="btn-link-action btn-link-danger btn-cancel-booking" data-id="${b.id}">Hủy</button>
+              </span>`;
+          } else if (b.status === 'CONFIRMED') {
+            actionsHtml = `
+              <span class="d-inline-flex flex-wrap justify-content-end gap-3">
+                <button type="button" class="btn-link-action btn-checkin" data-id="${b.id}">Check-in</button>
+                <button type="button" class="btn-link-action btn-link-danger btn-cancel-booking" data-id="${b.id}">Hủy</button>
+              </span>`;
+          } else if (b.status === 'CHECKED_IN') {
+            actionsHtml = `
+              <span class="d-inline-flex flex-wrap justify-content-end gap-3">
+                <button type="button" class="btn-link-action btn-add-service" data-id="${b.id}">Dịch vụ</button>
+                <a href="staff-invoice.html?booking_id=${b.id}" class="btn-link-action">Hóa đơn</a>
+                <button type="button" class="btn-link-action btn-link-danger btn-checkout" data-id="${b.id}">Check-out</button>
+              </span>`;
+          } else if (b.status === 'CHECKED_OUT') {
+            actionsHtml = `<a href="staff-invoice.html?booking_id=${b.id}" class="btn-link-action">Xem hóa đơn</a>`;
+          } else {
+            actionsHtml = '<span class="text-muted-custom">—</span>';
+          }
+
+          const selected = b.id === checkinBookingId ? 'row-selected' : '';
+          return `
+            <tr class="${selected}">
+              <td class="mono">#${b.id}</td>
+              <td class="fw-medium">${escapeHtml(b.customer_name)}</td>
+              <td class="mono">${escapeHtml(b.customer_phone)}</td>
+              <td>${escapeHtml(typeName)}</td>
+              <td>${roomCell}</td>
+              <td>${formatDate(b.check_in_date)}</td>
+              <td>${formatDate(b.check_out_date)}</td>
+              <td><span class="badge-status status-${b.status}">${statusLabel}</span></td>
+              <td class="text-end">${actionsHtml}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tbody.querySelectorAll('.btn-confirm-booking').forEach((btn) => {
+        btn.addEventListener('click', () => handleConfirmBooking(Number(btn.dataset.id)));
+      });
+      tbody.querySelectorAll('.btn-cancel-booking').forEach((btn) => {
+        btn.addEventListener('click', () => handleCancelBooking(Number(btn.dataset.id)));
+      });
+      tbody.querySelectorAll('.btn-checkin').forEach((btn) => {
+        btn.addEventListener('click', () => openCheckinModal(Number(btn.dataset.id)));
+      });
+      tbody.querySelectorAll('.btn-add-service').forEach((btn) => {
+        btn.addEventListener('click', () => openServiceModal(Number(btn.dataset.id)));
+      });
+      tbody.querySelectorAll('.btn-checkout').forEach((btn) => {
+        btn.addEventListener('click', () => openCheckoutModal(Number(btn.dataset.id)));
+      });
+    }
+
+    async function handleConfirmBooking(bookingId) {
+      try {
+        await api(`/bookings/${bookingId}/confirm`, { method: 'POST' });
+        showToast(`Đã xác nhận đơn #${bookingId} (Chờ check-in)`, 'success');
+        await loadAllData();
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể xác nhận đơn đặt phòng');
+      }
+    }
+
+    async function handleCancelBooking(bookingId) {
+      try {
+        await api(`/bookings/${bookingId}/cancel`, { method: 'POST' });
+        showToast(`Đã hủy đơn #${bookingId}`, 'success');
+        if (checkinBookingId === bookingId) closeCheckinPanel();
+        await loadAllData();
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể hủy đơn đặt phòng');
+      }
+    }
+
+    async function loadAllData() {
+      hidePageAlert();
+      try {
+        const [bookings, rooms, types, services] = await Promise.all([
+          api('/bookings'),
+          api('/rooms'),
+          api('/room-types'),
+          api('/services'),
+        ]);
+        allBookings = bookings;
+        allRooms = rooms;
+        roomTypes = types;
+        servicesList = services;
+        updateTabCounts();
+        renderBookingsTable();
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể tải dữ liệu đặt phòng');
+      }
+    }
+
+    /* ---------------- Modal Tạo đơn tại quầy ---------------- */
+    function openWalkinModal() {
+      setBoxAlert('walkinAlert', '');
+      document.getElementById('walkinForm').reset();
+
+      const select = document.getElementById('wkRoomType');
+      select.innerHTML = roomTypes
+        .map(
+          (rt) =>
+            `<option value="${rt.id}" data-capacity="${rt.capacity}">${escapeHtml(rt.name)} — ${formatCurrency(rt.base_price)}/đêm (tối đa ${rt.capacity} khách)</option>`
+        )
+        .join('');
+
+      document.getElementById('wkCheckIn').value = getLocalTodayYmd(0);
+      document.getElementById('wkCheckOut').value = getLocalTodayYmd(1);
+      updateWalkinCapacityHint();
+      walkinModal.show();
+    }
+
+    function updateWalkinCapacityHint() {
+      const select = document.getElementById('wkRoomType');
+      const opt = select.options[select.selectedIndex];
+      const cap = opt ? Number(opt.dataset.capacity || 0) : 0;
+      document.getElementById('wkCapacityHint').textContent = cap
+        ? `Sức chứa tối đa của loại phòng này là ${cap} khách.`
+        : '';
+    }
+
+    async function handleWalkinSubmit(e) {
+      e.preventDefault();
+      setBoxAlert('walkinAlert', '');
+
+      const customer_name = document.getElementById('wkCustomerName').value.trim();
+      const phone = document.getElementById('wkPhone').value.trim();
+      const room_type_id = Number(document.getElementById('wkRoomType').value);
+      const check_in_date = document.getElementById('wkCheckIn').value;
+      const check_out_date = document.getElementById('wkCheckOut').value;
+      const guest_count = Number(document.getElementById('wkGuestCount').value);
+
+      if (!customer_name || !phone || !room_type_id || !check_in_date || !check_out_date) {
+        setBoxAlert('walkinAlert', 'Vui lòng điền đầy đủ thông tin.');
+        return;
+      }
+      if (!/^0\d{9}$/.test(phone)) {
+        setBoxAlert('walkinAlert', 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0.');
+        return;
+      }
+      if (check_out_date <= check_in_date) {
+        setBoxAlert('walkinAlert', 'Ngày trả phòng phải lớn hơn ngày nhận phòng.');
+        return;
+      }
+      const selectedType = roomTypes.find((rt) => rt.id === room_type_id);
+      if (!selectedType || guest_count < 1 || guest_count > selectedType.capacity) {
+        setBoxAlert(
+          'walkinAlert',
+          `Số khách phải từ 1 đến ${selectedType ? selectedType.capacity : 1} người.`
+        );
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitWalkin');
+      btn.disabled = true;
+      try {
+        const created = await api('/bookings', {
+          method: 'POST',
+          body: { customer_name, phone, room_type_id, check_in_date, check_out_date, guest_count },
+        });
+        walkinModal.hide();
+        showToast(`Đã tạo đơn tại quầy #${created.id} (Chờ check-in)`, 'success');
+        await loadAllData();
+      } catch (err) {
+        setBoxAlert('walkinAlert', err.message || 'Không thể tạo đơn đặt phòng');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ---------------- Panel Check-in (bên phải) ---------------- */
+    function nightsBetween(a, b) {
+      const ms = new Date(String(b).slice(0, 10)) - new Date(String(a).slice(0, 10));
+      return Math.max(1, Math.round(ms / 86400000));
+    }
+
+    function shortDate(ymd) {
+      const [, m, d] = String(ymd).slice(0, 10).split('-');
+      return `${d}/${m}`;
+    }
+
+    function updateCheckinButtonLabel() {
+      const checked = document.querySelector('input[name="checkinRoom"]:checked');
+      const btn = document.getElementById('btnConfirmCheckin');
+      btn.textContent = checked ? `Xác nhận check-in phòng ${checked.dataset.roomNumber}` : 'Xác nhận check-in';
+    }
+
+    function closeCheckinPanel() {
+      checkinBookingId = null;
+      document.getElementById('checkinPanel').classList.add('d-none');
+      renderBookingsTable();
+    }
+
+    function openCheckinModal(bookingId) {
+      const booking = allBookings.find((b) => b.id === bookingId);
+      if (!booking) return;
+      checkinBookingId = bookingId;
+      setBoxAlert('checkinAlert', '');
+
+      const typeName = booking.room_type ? booking.room_type.name : '—';
+      document.getElementById('checkinPanelTitle').innerHTML = `Check-in <span class="mono">#${booking.id}</span>`;
+      document.getElementById('checkinBookingSummary').innerHTML = `
+        <span class="kv-label">Khách</span><span class="kv-value">${escapeHtml(booking.customer_name)}</span>
+        <span class="kv-label">SĐT</span><span class="kv-value mono">${escapeHtml(booking.customer_phone || '—')}</span>
+        <span class="kv-label">Số khách</span><span class="kv-value">${booking.guest_count} người</span>
+        <span class="kv-label">Loại phòng</span><span class="kv-value">${escapeHtml(typeName)}</span>
+        <span class="kv-label">Lưu trú</span><span class="kv-value">${shortDate(booking.check_in_date)} – ${shortDate(booking.check_out_date)}, ${nightsBetween(booking.check_in_date, booking.check_out_date)} đêm</span>
+      `;
+      document.getElementById('checkinRoomLegend').textContent = `Chọn phòng ${typeName} đang trống`;
+
+      const availableRooms = allRooms.filter(
+        (r) => r.status === 'AVAILABLE' && r.room_type_id === booking.room_type_id
+      );
+
+      const list = document.getElementById('checkinRoomList');
+      const confirmBtn = document.getElementById('btnConfirmCheckin');
+      if (availableRooms.length === 0) {
+        list.innerHTML = '<p class="m-0 text-secondary-custom">Không còn phòng trống thuộc loại này.</p>';
+        confirmBtn.disabled = true;
+        setBoxAlert('checkinAlert', `Hiện không còn phòng ${typeName} trống để check-in.`);
+      } else {
+        list.innerHTML = availableRooms
+          .map((r, i) => `
+            <label class="room-radio-option">
+              <span class="d-flex align-items-center gap-2">
+                <input type="radio" name="checkinRoom" value="${r.id}" data-room-number="${escapeHtml(r.room_number)}" ${i === 0 ? 'checked' : ''}>
+                <span class="mono fw-semibold">${escapeHtml(r.room_number)}</span>
+              </span>
+              <span class="text-secondary-custom">Tầng ${r.floor}</span>
+            </label>`)
+          .join('');
+        list.querySelectorAll('input[name="checkinRoom"]').forEach((el) => el.addEventListener('change', updateCheckinButtonLabel));
+        confirmBtn.disabled = false;
+      }
+      updateCheckinButtonLabel();
+
+      document.getElementById('checkinPanel').classList.remove('d-none');
+      renderBookingsTable();
+      const panelEl = document.getElementById('checkinPanel');
+      if (typeof panelEl.scrollIntoView === 'function') panelEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    async function handleCheckinSubmit(e) {
+      e.preventDefault();
+      if (!checkinBookingId) return;
+      setBoxAlert('checkinAlert', '');
+
+      const checked = document.querySelector('input[name="checkinRoom"]:checked');
+      const roomId = checked ? Number(checked.value) : 0;
+      if (!roomId) {
+        setBoxAlert('checkinAlert', 'Vui lòng chọn một phòng trống.');
+        return;
+      }
+
+      const btn = document.getElementById('btnConfirmCheckin');
+      btn.disabled = true;
+      try {
+        const updated = await api(`/bookings/${checkinBookingId}/check-in`, {
+          method: 'POST',
+          body: { room_id: roomId },
+        });
+        showToast(
+          `Đã check-in đơn #${updated.id} vào phòng ${updated.room ? updated.room.room_number : ''}`,
+          'success'
+        );
+        checkinBookingId = null;
+        document.getElementById('checkinPanel').classList.add('d-none');
+        await loadAllData();
+      } catch (err) {
+        setBoxAlert('checkinAlert', err.message || 'Check-in thất bại');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ---------------- Modal Thêm dịch vụ ---------------- */
+    function openServiceModal(bookingId) {
+      const booking = allBookings.find((b) => b.id === bookingId);
+      if (!booking) return;
+      selectedBookingId = bookingId;
+      setBoxAlert('serviceAlert', '');
+
+      const roomNum = booking.room ? booking.room.room_number : '—';
+      document.getElementById('serviceBookingInfo').textContent = `Đơn #${booking.id} — ${booking.customer_name} (Phòng ${roomNum})`;
+
+      const select = document.getElementById('serviceSelect');
+      select.innerHTML = servicesList
+        .map(
+          (s) =>
+            `<option value="${s.id}">${escapeHtml(s.name)} — ${formatCurrency(s.price)} / ${escapeHtml(s.unit)}</option>`
+        )
+        .join('');
+      document.getElementById('serviceQuantity').value = '1';
+      serviceModal.show();
+    }
+
+    async function handleServiceSubmit(e) {
+      e.preventDefault();
+      if (!selectedBookingId) return;
+      setBoxAlert('serviceAlert', '');
+
+      const service_id = Number(document.getElementById('serviceSelect').value);
+      const quantity = Number(document.getElementById('serviceQuantity').value);
+      if (!service_id || !Number.isInteger(quantity) || quantity < 1) {
+        setBoxAlert('serviceAlert', 'Số lượng phải là số nguyên lớn hơn hoặc bằng 1.');
+        return;
+      }
+
+      const btn = document.getElementById('btnConfirmService');
+      btn.disabled = true;
+      try {
+        const added = await api(`/bookings/${selectedBookingId}/services`, {
+          method: 'POST',
+          body: { service_id, quantity },
+        });
+        serviceModal.hide();
+        showToast(
+          `Đã thêm ${added.quantity} ${added.unit} ${added.service_name} (${formatCurrency(added.total_price)})`,
+          'success'
+        );
+        await loadAllData();
+      } catch (err) {
+        setBoxAlert('serviceAlert', err.message || 'Không thể thêm dịch vụ');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ---------------- Modal Check-out ---------------- */
+    function openCheckoutModal(bookingId) {
+      const booking = allBookings.find((b) => b.id === bookingId);
+      if (!booking) return;
+      selectedBookingId = bookingId;
+      setBoxAlert('checkoutAlert', '');
+
+      const roomNum = booking.room ? booking.room.room_number : '—';
+      document.getElementById('checkoutConfirmText').innerHTML = `
+        Xác nhận thực hiện <strong>Check-out</strong> cho đơn <strong>#${booking.id}</strong>
+        của khách <strong>${escapeHtml(booking.customer_name)}</strong> (Phòng ${escapeHtml(roomNum)})?
+      `;
+      document.getElementById('checkoutModalFooter').innerHTML = `
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" id="btnConfirmCheckout" class="btn btn-primary">Xác nhận check-out</button>
+      `;
+      document.getElementById('btnConfirmCheckout').addEventListener('click', handleConfirmCheckout);
+      checkoutModal.show();
+    }
+
+    async function handleConfirmCheckout() {
+      if (!selectedBookingId) return;
+      setBoxAlert('checkoutAlert', '');
+
+      const btn = document.getElementById('btnConfirmCheckout');
+      btn.disabled = true;
+      try {
+        const updated = await api(`/bookings/${selectedBookingId}/check-out`, {
+          method: 'POST',
+        });
+        checkoutModal.hide();
+        showToast(
+          `Đã check-out đơn #${updated.id}. Phòng ${updated.room ? updated.room.room_number : ''} chuyển sang Chờ dọn dẹp.`,
+          'success'
+        );
+        await loadAllData();
+      } catch (err) {
+        const msg = err.message || 'Check-out thất bại';
+        setBoxAlert('checkoutAlert', msg);
+        // Gợi ý mở trang hóa đơn khi chưa thanh toán
+        document.getElementById('checkoutModalFooter').innerHTML = `
+          <a href="staff-invoice.html?booking_id=${selectedBookingId}" class="btn btn-primary">
+            Mở hóa đơn để thanh toán
+          </a>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+        `;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function initStaffBookingsPage() {
+      walkinModal = new bootstrap.Modal(document.getElementById('walkinModal'));
+      serviceModal = new bootstrap.Modal(document.getElementById('serviceModal'));
+      checkoutModal = new bootstrap.Modal(document.getElementById('checkoutModal'));
+
+      document.getElementById('btnOpenWalkin').addEventListener('click', openWalkinModal);
+      document.getElementById('wkRoomType').addEventListener('change', updateWalkinCapacityHint);
+      document.getElementById('walkinForm').addEventListener('submit', handleWalkinSubmit);
+      document.getElementById('checkinForm').addEventListener('submit', handleCheckinSubmit);
+      document.getElementById('btnCancelCheckin').addEventListener('click', closeCheckinPanel);
+      document.getElementById('btnCloseCheckin').addEventListener('click', closeCheckinPanel);
+      document.getElementById('serviceForm').addEventListener('submit', handleServiceSubmit);
+
+      document.getElementById('searchInput').addEventListener('input', renderBookingsTable);
+      document.querySelectorAll('#bookingTabs .underline-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#bookingTabs .underline-tab').forEach((t) => {
+            t.classList.remove('active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('active');
+          tab.setAttribute('aria-selected', 'true');
+          currentTabStatus = tab.dataset.status;
+          renderBookingsTable();
+        });
+      });
+
+      // Mở sẵn panel check-in khi đi từ bảng "Khách đến hôm nay" (staff-rooms.html?checkin=ID)
+      const checkinParam = Number(new URLSearchParams(window.location.search).get('checkin'));
+      loadAllData().then(() => {
+        if (checkinParam) openCheckinModal(checkinParam);
+      });
+    }
+
+    if (currentUser) {
+      initStaffBookingsPage();
+    }
+  </script>
+</body>
+</html>

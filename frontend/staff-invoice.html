@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hóa đơn &amp; Thanh toán - Hotel QLKS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container py-3 flex-grow-1 d-flex flex-column gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-3 no-print">
+      <h1 class="page-title">Hóa đơn</h1>
+      <div class="ms-auto d-flex gap-2">
+        <a href="staff-bookings.html" class="btn btn-outline-secondary">Quay lại đặt phòng</a>
+        <button type="button" id="btnPrintInvoice" class="btn btn-outline-secondary d-none">In hóa đơn</button>
+      </div>
+    </div>
+
+    <div id="pageAlert" class="alert d-none no-print" role="alert"></div>
+
+    <!-- Khi không có booking_id trên URL: chọn từ danh sách đơn đang ở -->
+    <section id="bookingSelectorSection" class="card card-custom d-none no-print">
+      <h2 class="card-header h6 mb-0 py-2">Chọn đơn đang ở để lập hóa đơn</h2>
+      <div id="activeBookingsList" class="d-flex flex-column"></div>
+    </section>
+
+    <!-- Chi tiết hóa đơn dạng giấy -->
+    <section id="invoiceSection" class="d-none">
+      <div class="invoice-paper">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 mb-3" style="border-bottom: 2px solid var(--text);">
+          <div>
+            <div class="fw-semibold" style="font-size: 16px;">HOTEL QLKS</div>
+            <div class="text-secondary-custom">Hóa đơn thanh toán dịch vụ lưu trú</div>
+          </div>
+          <div class="text-end">
+            <div class="mono fw-semibold" style="font-size: 15px;" id="invCode">HÓA ĐƠN</div>
+            <div class="mt-1" id="invStatusBadge"></div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <div class="kv-grid">
+              <span class="kv-label">Khách hàng</span><span class="kv-value" id="invCustomerName">—</span>
+              <span class="kv-label">Điện thoại</span><span class="kv-value mono" id="invCustomerPhone">—</span>
+              <span class="kv-label">Mã đơn</span><span class="kv-value mono" id="invBookingId">—</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="kv-grid">
+              <span class="kv-label">Phòng</span><span class="kv-value" id="invRoomInfo">—</span>
+              <span class="kv-label">Nhận / trả</span><span class="kv-value" id="invDates">—</span>
+              <span class="kv-label">Số đêm</span><span class="kv-value" id="invNights">—</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="form-label mt-2">1. Tiền phòng</h3>
+        <div class="table-responsive mb-3">
+          <table class="table table-bordered">
+            <thead>
+              <tr>
+                <th>Loại phòng</th>
+                <th class="text-end">Số đêm</th>
+                <th class="text-end">Đơn giá / đêm</th>
+                <th class="text-end">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody id="invRoomTableBody" class="invoice-money"></tbody>
+          </table>
+        </div>
+
+        <h3 class="form-label">2. Dịch vụ phát sinh</h3>
+        <div class="table-responsive mb-3">
+          <table class="table table-bordered">
+            <thead>
+              <tr>
+                <th>Dịch vụ</th>
+                <th>Đơn vị</th>
+                <th class="text-end">Số lượng</th>
+                <th class="text-end">Đơn giá</th>
+                <th class="text-end">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody id="invServiceTableBody" class="invoice-money"></tbody>
+          </table>
+        </div>
+
+        <div class="d-flex justify-content-end mb-3">
+          <table class="table table-sm" style="max-width: 340px;">
+            <tbody>
+              <tr><td class="text-secondary-custom">Tiền phòng</td><td class="text-end mono" id="invRoomCharge">0 ₫</td></tr>
+              <tr><td class="text-secondary-custom">Tiền dịch vụ</td><td class="text-end mono" id="invServiceCharge">0 ₫</td></tr>
+              <tr style="border-top: 2px solid var(--text);"><td class="fw-semibold">Tổng cộng</td><td class="text-end mono fw-semibold" style="font-size: 15px;" id="invTotalAmount">0 ₫</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="paymentActionBox" class="pt-3 no-print" style="border-top: 1px solid var(--border);"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal xác nhận Check-out ngay -->
+  <div class="modal fade" id="checkoutNowModal" tabindex="-1" aria-labelledby="checkoutNowLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-semibold" id="checkoutNowLabel">Xác nhận Check-out ngay</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body" id="checkoutNowBody">
+          Xác nhận check-out cho khách và chuyển phòng sang trạng thái Chờ dọn dẹp?
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+          <button type="button" id="btnConfirmCheckoutNow" class="btn btn-primary">Xác nhận Check-out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/navbar.js"></script>
+
+  <script>
+    const currentUser = requireRole('RECEPTIONIST');
+    if (currentUser) {
+      renderNavbar();
+    }
+
+    let currentInvoice = null;
+    let checkoutNowModal = null;
+
+    function showPageAlert(msg, type = 'danger') {
+      const el = document.getElementById('pageAlert');
+      el.className = `alert alert-${type} no-print`;
+      el.textContent = msg;
+    }
+
+    function hidePageAlert() {
+      const el = document.getElementById('pageAlert');
+      el.className = 'alert d-none no-print';
+      el.textContent = '';
+    }
+
+    function formatPaymentMethod(method) {
+      if (method === 'CASH') return 'Tiền mặt';
+      if (method === 'TRANSFER') return 'Chuyển khoản';
+      return '—';
+    }
+
+    async function loadBookingSelector() {
+      const selectorSection = document.getElementById('bookingSelectorSection');
+      const invoiceSection = document.getElementById('invoiceSection');
+      const listEl = document.getElementById('activeBookingsList');
+      document.getElementById('btnPrintInvoice').classList.add('d-none');
+
+      invoiceSection.classList.add('d-none');
+      selectorSection.classList.remove('d-none');
+
+      try {
+        const activeBookings = await api('/bookings?status=CHECKED_IN');
+        if (activeBookings.length === 0) {
+          listEl.innerHTML = `
+            <p class="m-0 p-3 text-secondary-custom">
+              Hiện không có đơn nào đang ở.
+              <a href="staff-bookings.html" class="ms-1">Đi tới trang đặt phòng</a>
+            </p>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = activeBookings
+          .map((b) => {
+            const roomNum = b.room ? `Phòng ${escapeHtml(b.room.room_number)}` : 'Chưa gán phòng';
+            const typeName = b.room_type ? escapeHtml(b.room_type.name) : '';
+            const statusText = b.invoice_status === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán';
+            const statusCls = b.invoice_status === 'PAID' ? 'status-CHECKED_IN' : 'status-PENDING';
+
+            return `
+              <div class="d-flex flex-wrap align-items-center gap-3 px-3 py-2" style="border-bottom: 1px solid var(--border-subtle);">
+                <span class="mono" style="min-width: 48px;">#${b.id}</span>
+                <span class="mono" style="min-width: 72px;">${roomNum}</span>
+                <span class="fw-medium" style="min-width: 160px;">${escapeHtml(b.customer_name)}</span>
+                <span class="text-secondary-custom">${typeName} · ${formatDate(b.check_in_date)} – ${formatDate(b.check_out_date)}</span>
+                <span class="badge-status ${statusCls}">${statusText}</span>
+                <a href="staff-invoice.html?booking_id=${b.id}" class="btn-link-action ms-auto">Mở hóa đơn</a>
+              </div>
+            `;
+          })
+          .join('');
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể tải danh sách đơn đang ở');
+      }
+    }
+
+    function renderInvoice(inv) {
+      currentInvoice = inv;
+      document.getElementById('bookingSelectorSection').classList.add('d-none');
+      document.getElementById('invoiceSection').classList.remove('d-none');
+      document.getElementById('btnPrintInvoice').classList.remove('d-none');
+
+      const booking = inv.booking || {};
+      const room = inv.room;
+      const rt = inv.room_type || {};
+
+      document.getElementById('invCode').textContent = `HÓA ĐƠN #HD-${String(inv.id).padStart(4, '0')}`;
+      document.getElementById('invStatusBadge').innerHTML =
+        inv.payment_status === 'PAID'
+          ? '<span class="badge-status status-CHECKED_IN">Đã thanh toán</span>'
+          : '<span class="badge-status status-PENDING">Chưa thanh toán</span>';
+
+      document.getElementById('invCustomerName').textContent = booking.customer_name || '—';
+      document.getElementById('invCustomerPhone').textContent = booking.customer_phone || '—';
+      document.getElementById('invBookingId').textContent = `#${booking.id}`;
+
+      document.getElementById('invRoomInfo').textContent = room
+        ? `Phòng ${room.room_number} (${rt.name || ''})`
+        : rt.name || 'Chưa gán phòng';
+      document.getElementById('invDates').textContent = `${formatDate(booking.check_in_date)} → ${formatDate(booking.check_out_date)}`;
+      document.getElementById('invNights').textContent = `${inv.nights} đêm`;
+
+      // Bảng tiền phòng
+      document.getElementById('invRoomTableBody').innerHTML = `
+        <tr>
+          <td>${escapeHtml(rt.name || 'Phòng')}</td>
+          <td class="text-end">${inv.nights}</td>
+          <td class="text-end">${formatCurrency(rt.base_price || 0)}</td>
+          <td class="text-end fw-semibold">${formatCurrency(inv.room_charge)}</td>
+        </tr>
+      `;
+
+      // Bảng dịch vụ phát sinh
+      const svcBody = document.getElementById('invServiceTableBody');
+      if (!inv.services || inv.services.length === 0) {
+        svcBody.innerHTML = `
+          <tr>
+            <td colspan="5" class="text-center text-muted py-3">Không có dịch vụ phát sinh</td>
+          </tr>
+        `;
+      } else {
+        svcBody.innerHTML = inv.services
+          .map(
+            (s) => `
+            <tr>
+              <td>${escapeHtml(s.service_name)}</td>
+              <td>${escapeHtml(s.unit || '—')}</td>
+              <td class="text-end">${s.quantity}</td>
+              <td class="text-end">${formatCurrency(s.unit_price)}</td>
+              <td class="text-end fw-semibold">${formatCurrency(s.total_price)}</td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      document.getElementById('invRoomCharge').textContent = formatCurrency(inv.room_charge);
+      document.getElementById('invServiceCharge').textContent = formatCurrency(inv.service_charge);
+      document.getElementById('invTotalAmount').textContent = formatCurrency(inv.total_amount);
+
+      renderPaymentActions(inv);
+    }
+
+    function renderPaymentActions(inv) {
+      const box = document.getElementById('paymentActionBox');
+      const booking = inv.booking || {};
+
+      if (inv.payment_status !== 'PAID') {
+        box.innerHTML = `
+          <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+            <fieldset>
+              <legend class="form-label">Phương thức thanh toán</legend>
+              <div class="d-flex gap-2">
+                <label class="room-radio-option gap-2" for="payCash">
+                  <input type="radio" name="payMethod" id="payCash" value="CASH" checked>Tiền mặt
+                </label>
+                <label class="room-radio-option gap-2" for="payTransfer">
+                  <input type="radio" name="payMethod" id="payTransfer" value="TRANSFER">Chuyển khoản
+                </label>
+              </div>
+            </fieldset>
+            <button type="button" id="btnConfirmPay" class="btn btn-primary">Xác nhận thanh toán</button>
+          </div>
+        `;
+        document.getElementById('btnConfirmPay').addEventListener('click', handlePayInvoice);
+      } else {
+        const checkoutButtonHtml =
+          booking.status === 'CHECKED_IN'
+            ? `<button type="button" id="btnCheckoutNow" class="btn btn-primary">Check-out ngay
+              </button>`
+            : `<span class="badge-status status-${booking.status}">Đơn đã hoàn tất Check-out</span>`;
+
+        box.innerHTML = `
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="alert alert-success mb-0 py-2 px-3">
+              Đã thanh toán bằng <strong>${formatPaymentMethod(inv.payment_method)}</strong>
+              vào ngày ${formatDate(inv.paid_at)}
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+              ${checkoutButtonHtml}
+            </div>
+          </div>
+        `;
+
+        const btnCheckoutNow = document.getElementById('btnCheckoutNow');
+        if (btnCheckoutNow) {
+          btnCheckoutNow.addEventListener('click', () => {
+            const roomNum = inv.room ? inv.room.room_number : '';
+            document.getElementById('checkoutNowBody').innerHTML = `
+              Xác nhận <strong>Check-out ngay</strong> cho khách <strong>${escapeHtml(booking.customer_name)}</strong>
+              (Phòng ${escapeHtml(roomNum)})? Phòng sẽ chuyển sang trạng thái Chờ dọn dẹp.
+            `;
+            checkoutNowModal.show();
+          });
+        }
+      }
+    }
+
+    async function handlePayInvoice() {
+      if (!currentInvoice) return;
+      hidePageAlert();
+      const selected = document.querySelector('input[name="payMethod"]:checked');
+      const payment_method = selected ? selected.value : 'CASH';
+
+      const btn = document.getElementById('btnConfirmPay');
+      btn.disabled = true;
+      try {
+        const updated = await api(`/invoices/${currentInvoice.id}/pay`, {
+          method: 'POST',
+          body: { payment_method },
+        });
+        showToast('Xác nhận thanh toán thành công', 'success');
+        renderInvoice(updated);
+      } catch (err) {
+        showPageAlert(err.message || 'Thanh toán thất bại');
+        btn.disabled = false;
+      }
+    }
+
+    async function handleCheckoutNow() {
+      if (!currentInvoice || !currentInvoice.booking) return;
+      const btn = document.getElementById('btnConfirmCheckoutNow');
+      btn.disabled = true;
+      try {
+        await api(`/bookings/${currentInvoice.booking.id}/check-out`, { method: 'POST' });
+        checkoutNowModal.hide();
+        showToast('Check-out thành công! Phòng đã chuyển sang Chờ dọn dẹp.', 'success');
+        // Tải lại thông tin hóa đơn để cập nhật trạng thái đơn
+        const refreshed = await api(`/bookings/${currentInvoice.booking.id}/invoice`);
+        renderInvoice(refreshed);
+      } catch (err) {
+        checkoutNowModal.hide();
+        showPageAlert(err.message || 'Check-out thất bại');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadInvoiceByBookingId(bookingId) {
+      hidePageAlert();
+      try {
+        const inv = await api(`/bookings/${bookingId}/invoice`);
+        renderInvoice(inv);
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể tải hóa đơn');
+        await loadBookingSelector();
+      }
+    }
+
+    function initStaffInvoicePage() {
+      checkoutNowModal = new bootstrap.Modal(document.getElementById('checkoutNowModal'));
+      document.getElementById('btnPrintInvoice').addEventListener('click', () => window.print());
+      document.getElementById('btnConfirmCheckoutNow').addEventListener('click', handleCheckoutNow);
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const bookingId = urlParams.get('booking_id');
+      if (bookingId) {
+        loadInvoiceByBookingId(bookingId);
+      } else {
+        loadBookingSelector();
+      }
+    }
+
+    if (currentUser) {
+      initStaffInvoicePage();
+    }
+  </script>
+</body>
+</html>
