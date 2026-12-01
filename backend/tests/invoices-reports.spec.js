@@ -152,4 +152,46 @@ describe('Duong Backend APIs (Invoices, Reports, Service Usages, Admin)', () => 
       .send({ booking_id: 1, service_id: 1, quantity: 0 });
     assert.equal(badQtyRes.status, 400);
   });
+
+  it('Frontend-aligned endpoints: admin status=ALL, bookings/:id/services, bookings/:id/invoice, POST pay, by_month', async () => {
+    const adminToken = await loginAs('admin@test.com');
+
+    const allUsersRes = await request(app)
+      .get('/api/admin/users?status=ALL')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(allUsersRes.status, 200);
+    assert.ok(Array.isArray(allUsersRes.body.users));
+    assert.ok(allUsersRes.body.counts && typeof allUsersRes.body.counts.PENDING === 'number');
+
+    const revRes = await request(app)
+      .get('/api/reports/revenue')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(revRes.status, 200);
+    assert.equal(revRes.body.summary.paid_invoice_count, 6);
+    assert.ok(Array.isArray(revRes.body.by_month));
+
+    const checkedInRes = await db.query(`SELECT id FROM bookings WHERE status = 'CHECKED_IN' ORDER BY id ASC LIMIT 1`);
+    const svcRes = await db.query(`SELECT id FROM services WHERE is_active = true ORDER BY id ASC LIMIT 1`);
+    if (checkedInRes.rows[0] && svcRes.rows[0]) {
+      const bookingId = checkedInRes.rows[0].id;
+      const addSvc = await request(app)
+        .post(`/api/bookings/${bookingId}/services`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ service_id: svcRes.rows[0].id, quantity: 1 });
+      assert.equal(addSvc.status, 201);
+
+      const invRes = await request(app)
+        .get(`/api/bookings/${bookingId}/invoice`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      assert.equal(invRes.status, 200);
+      assert.ok(invRes.body.id && invRes.body.booking && Array.isArray(invRes.body.items));
+
+      const payRes = await request(app)
+        .post(`/api/invoices/${invRes.body.id}/pay`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ payment_method: 'CASH' });
+      assert.equal(payRes.status, 200);
+      assert.equal(payRes.body.payment_status, 'PAID');
+    }
+  });
 });

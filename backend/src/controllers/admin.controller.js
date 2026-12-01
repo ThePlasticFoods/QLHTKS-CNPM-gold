@@ -11,7 +11,7 @@ async function listUsers(req, res, next) {
     const conditions = [];
     const params = [];
 
-    if (status) {
+    if (status && String(status).toUpperCase() !== 'ALL') {
       const normalizedStatus = String(status).toUpperCase();
       if (!ALLOWED_STATUSES.has(normalizedStatus)) {
         throw new AppError(400, 'Trạng thái lọc không hợp lệ');
@@ -20,25 +20,49 @@ async function listUsers(req, res, next) {
       conditions.push(`status = $${params.length}`);
     }
 
-    if (role) {
+    if (role && String(role).toUpperCase() !== 'ALL') {
       const normalizedRole = String(role).toUpperCase();
       if (!ALLOWED_ROLES.has(normalizedRole)) {
         throw new AppError(400, 'Vai trò lọc không hợp lệ');
       }
       params.push(normalizedRole);
       conditions.push(`role = $${params.length}`);
+    } else if (!role) {
+      // Mac dinh trang duyet nhan vien chi hien thi nhan vien van hanh
+      conditions.push(`role IN ('RECEPTIONIST', 'HOUSEKEEPING')`);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const { rows } = await db.query(
-      `SELECT id, full_name, email, phone, role, status, created_at
-       FROM users
-       ${whereClause}
-       ORDER BY created_at DESC, id DESC`,
-      params
-    );
+    const [{ rows }, countsRes] = await Promise.all([
+      db.query(
+        `SELECT id, full_name, email, phone, role, status, created_at
+         FROM users
+         ${whereClause}
+         ORDER BY created_at DESC, id DESC`,
+        params
+      ),
+      db.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'PENDING')::int AS pending,
+           COUNT(*) FILTER (WHERE status = 'ACTIVE')::int AS active,
+           COUNT(*) FILTER (WHERE status = 'REJECTED')::int AS rejected,
+           COUNT(*)::int AS total
+         FROM users
+         WHERE role IN ('RECEPTIONIST', 'HOUSEKEEPING')`
+      ),
+    ]);
 
-    res.json({ data: rows });
+    const c = countsRes.rows[0] || {};
+    res.json({
+      users: rows,
+      counts: {
+        PENDING: Number(c.pending || 0),
+        ACTIVE: Number(c.active || 0),
+        REJECTED: Number(c.rejected || 0),
+        ALL: Number(c.total || 0),
+      },
+      data: rows,
+    });
   } catch (err) {
     next(err);
   }

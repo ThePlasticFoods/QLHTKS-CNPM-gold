@@ -1,5 +1,7 @@
 const { Router } = require('express');
 const booking = require('../controllers/booking.controller');
+const serviceUsage = require('../controllers/serviceUsage.controller');
+const invoice = require('../controllers/invoice.controller');
 const { verifyToken, requireRole, ROLES } = require('../middleware/auth');
 
 const { CUSTOMER, RECEPTIONIST, ADMIN } = ROLES;
@@ -16,7 +18,7 @@ router.post('/:id/cancel', requireRole(CUSTOMER, RECEPTIONIST, ADMIN), booking.c
 router.post('/:id/confirm', requireRole(RECEPTIONIST, ADMIN), booking.confirmBooking);
 router.post('/:id/check-in', requireRole(RECEPTIONIST, ADMIN), booking.checkIn);
 router.post('/:id/check-out', requireRole(RECEPTIONIST, ADMIN), booking.checkOut);
-
-// Duong gan them vao day: POST /:id/services, GET /:id/invoice (dat route moi TRUOC module.exports)
+router.post('/:id/services', requireRole(RECEPTIONIST, ADMIN), serviceUsage.createServiceUsageForBooking);
+router.get('/:id/invoice', requireRole(CUSTOMER, RECEPTIONIST, ADMIN), invoice.getBookingInvoice);
 
 module.exports = router;

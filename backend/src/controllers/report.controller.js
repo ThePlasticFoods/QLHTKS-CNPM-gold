@@ -70,20 +70,56 @@ async function getRevenueReport(req, res) {
   );
 
   const s = summaryRes.rows[0] || {};
+  const paidInvoicesCount = Number(s.paid_invoices || 0);
+  const totalRevenue = Number(s.total_revenue || 0);
+
+  // Tong hop theo tung thang cho bieu do Frontend (admin-report.html)
+  const monthlyRes = await db.query(
+    `SELECT
+       TO_CHAR(COALESCE(i.paid_at::date, b.check_out_date), 'YYYY-MM') AS month,
+       COUNT(*)::int AS invoice_count,
+       COALESCE(SUM(i.room_charge), 0)::bigint AS room_revenue,
+       COALESCE(SUM(i.service_charge), 0)::bigint AS service_revenue,
+       COALESCE(SUM(i.total_amount), 0)::bigint AS revenue
+     FROM invoices i
+     JOIN bookings b ON b.id = i.booking_id
+     ${whereSql}
+     GROUP BY month
+     ORDER BY month ASC`,
+    params
+  );
+
+  const byMonth = monthlyRes.rows.map((r) => {
+    const [y, m] = String(r.month).split('-');
+    return {
+      month: r.month,
+      label: `Tháng ${m}/${y}`,
+      invoice_count: Number(r.invoice_count || 0),
+      room_revenue: Number(r.room_revenue || 0),
+      service_revenue: Number(r.service_revenue || 0),
+      revenue: Number(r.revenue || 0),
+    };
+  });
+
   res.json({
+    from: from || null,
+    to: to || null,
     filters: {
       from: from || null,
       to: to || null,
       group_by,
     },
     summary: {
-      paid_invoices: Number(s.paid_invoices || 0),
+      paid_invoices: paidInvoicesCount,
+      paid_invoice_count: paidInvoicesCount,
+      average_revenue: paidInvoicesCount > 0 ? Math.round(totalRevenue / paidInvoicesCount) : 0,
       room_revenue: Number(s.room_revenue || 0),
       service_revenue: Number(s.service_revenue || 0),
-      total_revenue: Number(s.total_revenue || 0),
+      total_revenue: totalRevenue,
       cash_revenue: Number(s.cash_revenue || 0),
       transfer_revenue: Number(s.transfer_revenue || 0),
     },
+    by_month: byMonth,
     breakdown: breakdownRes.rows.map((r) => ({
       period: r.period,
       invoice_count: Number(r.invoice_count || 0),

@@ -21,9 +21,10 @@ router.use('/room-types', require('./roomTypeRoutes'));
 router.use('/services', require('./serviceRoutes'));
 router.use('/housekeeping', require('./housekeepingRoutes'));
 
-// --- Duong (BE & QA): /admin/users, /invoices, /reports ---
-// router.use('/admin', require('./admin.routes'));
-// router.use('/invoices', require('./invoice.routes'));
-// router.use('/reports', require('./report.routes'));
+// --- Duong (BE & QA): /admin/users, /service-usages, /invoices, /reports ---
+router.use('/admin', require('./admin.routes'));
+router.use('/service-usages', require('./serviceUsage.routes'));
+router.use('/invoices', require('./invoice.routes'));
+router.use('/reports', require('./report.routes'));
 
 module.exports = router;

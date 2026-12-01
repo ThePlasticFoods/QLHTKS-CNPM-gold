@@ -151,8 +151,18 @@ async function deleteServiceUsage(req, res) {
   });
 }
 
+/**
+ * POST /api/bookings/:id/services
+ * Wrapper tương thích đường dẫn Frontend: lấy booking_id từ req.params.id
+ */
+async function createServiceUsageForBooking(req, res) {
+  req.body = { ...(req.body || {}), booking_id: req.params.id };
+  return createServiceUsage(req, res);
+}
+
 module.exports = {
   listServiceUsages,
   createServiceUsage,
+  createServiceUsageForBooking,
   deleteServiceUsage,
 };
