@@ -12,47 +12,43 @@ let rooms = [];
 let activeFilter = 'all';
 
 function escapeText(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (char) => (({
-
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
-    '" ': '&quot;',
-    "'': '&#39;',
+    '"': '&quot;',
+    "'": '&#39;',
   }[char]));
 }
 
 async function loadRooms() {
   if (!currentUser) return;
-  if (typeof apiGetRooms === 'function') {
-    const data = await apiGetRooms();
+  try {
+    const data = await api('/housekeeping/rooms?status=ALL');
     rooms = Array.isArray(data) ? data : (data.rooms || data.data || []);
-  } else if (typeof getMockRooms === 'function') {
-    rooms = getMockRooms();
-  } else {
-    const raw = localStorage.getItem('qlks_mock_db');
-    const parsed = raw ? JSON.parse(raw) : null;
-    rooms = parsed?.rooms || [];
+    renderTasks();
+  } catch (err) {
+    if (typeof showToast === 'function') {
+      showToast(err.message || 'Không tải được danh sách phòng dọn dẹp', 'danger');
+    }
   }
-  renderTasks();
 }
 
 async function updateRoomStatus(roomId, status, note = '') {
-  if (typeof apiUpdateRoomStatus === 'function') {
-    await apiUpdateRoomStatus(roomId, { status, note });
-  } else {
-    const raw = localStorage.getItem('qlks_mock_db');
-    if (raw) {
-      const db = JSON.parse(raw);
-      const target = (db.rooms || []).find((r) => String(r.id) === String(roomId));
-      if (target) {
-        target.status = status;
-        if (note) target.maintenance_note = note;
-        localStorage.setItem('qlks_mock_db', JSON.stringify(db));
-      }
+  try {
+    await api(`/housekeeping/rooms/${encodeURIComponent(roomId)}/status`, {
+      method: 'PATCH',
+      body: { status, ...(note ? { note } : {}) },
+    });
+    if (typeof showToast === 'function') {
+      showToast('Đã cập nhật trạng thái phòng', 'success');
+    }
+    await loadRooms();
+  } catch (err) {
+    if (typeof showToast === 'function') {
+      showToast(err.message || 'Cập nhật trạng thái phòng thất bại', 'danger');
     }
   }
-  await loadRooms();
 }
 
 function getFilteredRooms() {
@@ -131,9 +127,13 @@ document.getElementById('taskList')?.addEventListener('click', async (event) => 
   if (action === 'available') {
     await updateRoomStatus(roomId, 'AVAILABLE');
   } else if (action === 'maintenance') {
-    const note = window.prompt('Nhập lý do bảo trì (bắt buộc nếu có):') ?? '';
+    const note = window.prompt('Nhập lý do bảo trì (bắt buộc):') ?? '';
     if (!note.trim()) {
-      window.alert('Vui lòng nhập lý do bảo trì.');
+      if (typeof showToast === 'function') {
+        showToast('Vui lòng nhập lý do bảo trì.', 'warning');
+      } else {
+        window.alert('Vui lòng nhập lý do bảo trì.');
+      }
       return;
     }
     await updateRoomStatus(roomId, 'MAINTENANCE', note.trim());

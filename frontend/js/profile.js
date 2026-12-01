@@ -1,7 +1,9 @@
 let profileUser = requireRole();
-// Khôi phục dữ liệu demo đã bị phiên bản cũ xóa trắng trên trình duyệt.
+// Khôi phục dữ liệu demo nếu phiên cũ thiếu họ tên
 if (USE_MOCK && profileUser?.email === 'donphong@test.com' && profileUser.role === 'HOUSEKEEPING' && !profileUser.full_name) {
-  const demoUser = MOCK_DEFAULT_USERS.find((user) => user.email === profileUser.email);
+  const demoUser = typeof MOCK_DEFAULT_USERS !== 'undefined'
+    ? MOCK_DEFAULT_USERS.find((user) => user.email === profileUser.email)
+    : null;
   if (demoUser) {
     profileUser = { ...profileUser, full_name: demoUser.full_name, phone: profileUser.phone || demoUser.phone };
     saveSession(getToken(), profileUser);
@@ -13,6 +15,13 @@ const profileRoleLabels = {
   RECEPTIONIST: 'Lễ tân',
   HOUSEKEEPING: 'Nhân viên dọn phòng',
   ADMIN: 'Quản trị viên',
+};
+
+const profileRoleBadgeClasses = {
+  CUSTOMER: 'bg-primary',
+  RECEPTIONIST: 'bg-info text-dark',
+  HOUSEKEEPING: 'bg-warning text-dark',
+  ADMIN: 'bg-danger',
 };
 
 const profileStatusLabels = {
@@ -46,12 +55,19 @@ function setProfileEditMode(isEditing) {
 function renderProfile(user) {
   const roleLabel = profileRoleLabels[user.role] || user.role || '—';
   const statusLabel = profileStatusLabels[user.status] || user.status || '—';
-  const roleMeta = ROLE_BADGES[user.role] || { className: 'bg-secondary' };
+  const badgeCls = (typeof ROLE_BADGES !== 'undefined' && ROLE_BADGES[user.role]?.className)
+    || profileRoleBadgeClasses[user.role]
+    || 'bg-secondary';
+
+  const backBtn = document.getElementById('backToHome');
+  if (backBtn && typeof ROLE_HOME !== 'undefined') {
+    backBtn.href = ROLE_HOME[user.role] || 'index.html';
+  }
 
   document.getElementById('profileAvatar').textContent = profileInitials(user.full_name || user.email);
   document.getElementById('summaryName').textContent = user.full_name || 'Chưa cập nhật họ tên';
   document.getElementById('summaryEmail').textContent = user.email || '';
-  document.getElementById('summaryRole').className = `badge rounded-pill ${roleMeta.className}`;
+  document.getElementById('summaryRole').className = `badge rounded-pill ${badgeCls}`;
   document.getElementById('summaryRole').textContent = roleLabel;
   document.getElementById('summaryStatus').textContent = statusLabel;
   document.getElementById('summaryId').textContent = user.id ?? '—';
@@ -94,23 +110,27 @@ function initializeProfile(user, profileLoadError = '') {
       showProfileNotice('Backend hiện chưa cấu hình API cập nhật hồ sơ. Thông tin chưa được lưu.', 'warning');
       return;
     }
+
     const updatedUser = {
       ...getUser(),
       full_name: nameInput.value.trim(),
       phone: phoneInput.value.trim(),
     };
 
-    // Chèn đoạn đồng bộ qlks_mock_db ngay tại đây:
     const rawDb = localStorage.getItem('qlks_mock_db');
     if (rawDb) {
-      const db = JSON.parse(rawDb);
-      if (Array.isArray(db.users)) {
-        db.users = db.users.map((u) => (
-          String(u.id) === String(updatedUser.id) || u.email === updatedUser.email
-            ? { ...u, full_name: updatedUser.full_name, phone: updatedUser.phone }
-            : u
-        ));
-        localStorage.setItem('qlks_mock_db', JSON.stringify(db));
+      try {
+        const db = JSON.parse(rawDb);
+        if (Array.isArray(db.users)) {
+          db.users = db.users.map((u) => (
+            String(u.id) === String(updatedUser.id) || u.email === updatedUser.email
+              ? { ...u, full_name: updatedUser.full_name, phone: updatedUser.phone }
+              : u
+          ));
+          localStorage.setItem('qlks_mock_db', JSON.stringify(db));
+        }
+      } catch (_) {
+        // Bỏ qua nếu mock DB lỗi định dạng
       }
     }
 
@@ -122,28 +142,19 @@ function initializeProfile(user, profileLoadError = '') {
     showProfileNotice('Đã lưu thông tin hồ sơ trên trình duyệt này.', 'success');
   });
 
-  const changes = { full_name: nameInput.value.trim(), phone: phoneInput.value.trim() };
-  const updatedUser = saveMockUserProfile(getUser().id, changes);
+  document.getElementById('profileDataNote').textContent = USE_MOCK
+    ? 'Bạn có thể tự nhập họ tên và số điện thoại. Thông tin chỉnh sửa được lưu trong trình duyệt hiện tại.'
+    : 'Hồ sơ được tải từ API GET /auth/me. Backend chưa có API cập nhật hồ sơ.';
 
-  saveSession(getToken(), updatedUser);
-  renderProfile(updatedUser);
-  renderNavbar();
-  form.classList.remove('was-validated');
-  setProfileEditMode(false);
-  showProfileNotice('Đã lưu thông tin hồ sơ trên trình duyệt này.', 'success');
-};
+  if (!USE_MOCK) {
+    document.getElementById('editProfileBtn').disabled = true;
+    document.getElementById('editProfileBtn').title = 'Backend chưa cấu hình API cập nhật hồ sơ';
+  }
 
-document.getElementById('profileDataNote').textContent = USE_MOCK
-  ? 'Bạn có thể tự nhập họ tên và số điện thoại. Thông tin chỉnh sửa được lưu trong trình duyệt hiện tại.'
-  : 'Hồ sơ được tải từ API GET /auth/me. Backend chưa có API cập nhật hồ sơ.';
-
-if (!USE_MOCK) {
-  document.getElementById('editProfileBtn').disabled = true;
-  document.getElementById('editProfileBtn').title = 'Backend chưa cấu hình API cập nhật hồ sơ';
+  if (profileLoadError) {
+    showProfileNotice(`Không tải được hồ sơ từ API: ${profileLoadError}`, 'warning');
+  }
 }
-
-if (profileLoadError) showProfileNotice(`Không tải được hồ sơ từ API: ${profileLoadError}`, 'warning');
-
 
 async function loadProfileFromAPI(fallbackUser) {
   try {
