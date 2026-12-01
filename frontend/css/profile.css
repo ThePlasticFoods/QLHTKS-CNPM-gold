@@ -1,0 +1,37 @@
+.profile-page { flex: 1; }
+.profile-page .eyebrow {
+  color: var(--primary);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.profile-summary {
+  background: linear-gradient(180deg, #fff 0%, #f8fbff 100%);
+}
+
+.profile-avatar {
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1d4ed8, #60a5fa);
+  box-shadow: 0 6px 18px rgba(29, 78, 216, .2);
+  color: #fff;
+  font-size: 2.15rem;
+  font-weight: 750;
+}
+
+.profile-summary-details strong { text-align: right; }
+
+.profile-form-actions.d-flex { display: flex !important; }
+
+#profileForm .form-control:read-only { background-color: #f8fafc; }
+
+@media (max-width: 575.98px) {
+  .profile-page > section:first-child .btn { width: 100%; }
+  .profile-summary { min-height: 300px; }
+}

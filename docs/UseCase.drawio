@@ -1,0 +1,170 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="hotel-usecase" name="Use Case">
+    <mxGraphModel dx="2200" dy="1450" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1450" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="SƠ ĐỒ USE CASE – HỆ THỐNG QUẢN LÝ KHÁCH SẠN" style="text;html=1;align=center;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#24415b;" vertex="1" parent="1">
+          <mxGeometry x="340" y="18" width="1520" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="system" value="HỆ THỐNG QUẢN LÝ KHÁCH SẠN" style="shape=umlFrame;whiteSpace=wrap;html=1;strokeColor=#24415b;fillColor=none;fontSize=20;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="80" width="1440" height="1290" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="QUẢN TRỊ VIÊN" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;strokeColor=#2c4d6d;fillColor=none;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="90" y="235" width="160" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="customer" value="KHÁCH HÀNG" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;strokeColor=#2c4d6d;fillColor=none;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="90" y="850" width="160" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="reception" value="LỄ TÂN" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;strokeColor=#2c4d6d;fillColor=none;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1950" y="245" width="160" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="housekeeping" value="NHÂN VIÊN DỌN PHÒNG" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;strokeColor=#2c4d6d;fillColor=none;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1950" y="960" width="160" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="login" value="ĐĂNG KÝ / ĐĂNG NHẬP" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="930" y="135" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_room" value="QUẢN LÝ PHÒNG, LOẠI PHÒNG, GIÁ, DỊCH VỤ" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="500" y="265" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_revenue" value="XEM THỐNG KÊ DOANH THU" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="500" y="385" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="admin_staff" value="DUYỆT QUYỀN NHÂN VIÊN" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="500" y="505" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="customer_find" value="TÌM PHÒNG TRỐNG" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="500" y="650" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="customer_history" value="XEM LỊCH SỬ ĐẶT PHÒNG" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="500" y="770" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="customer_cancel" value="HỦY ĐẶT PHÒNG" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="500" y="890" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="customer_price" value="XEM CHI TIẾT GIÁ PHÒNG" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="500" y="1010" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="customer_book" value="ĐẶT PHÒNG TRỰC TUYẾN" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="500" y="1130" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="reception_desk" value="TẠO ĐẶT PHÒNG TẠI QUẦY" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="210" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="reception_status" value="XEM TRẠNG THÁI ĐẶT PHÒNG" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="325" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="reception_checkin" value="CHECK-IN / CHECK-OUT" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="440" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="reception_service" value="GHI NHẬN DỊCH VỤ PHÁT SINH" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="555" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="reception_invoice" value="LẬP HÓA ĐƠN VÀ GHI NHẬN THANH TOÁN" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="670" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="reception_arrival" value="KHÁCH ĐẾN HÔM NAY / KHÁCH ĐI HÔM NAY" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="785" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="hk_view" value="XEM PHÒNG CHỜ DỌN" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="965" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="hk_finish" value="HOÀN TẤT DỌN PHÒNG / CẬP NHẬT TRẠNG THÁI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="1080" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="hk_maintenance" value="BÁO PHÒNG BẢO TRÌ" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f9ff;strokeColor=#4473a3;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="1195" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="admin" target="admin_room">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="admin" target="admin_revenue">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="admin" target="admin_staff">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="customer" target="login">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="935" />
+              <mxPoint x="420" y="180" />
+              <mxPoint x="930" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="customer" target="customer_find">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="customer" target="customer_history">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="customer" target="customer_cancel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="customer" target="customer_price">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="customer" target="customer_book">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="reception" target="reception_desk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="reception" target="reception_status">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="reception" target="reception_checkin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="reception" target="reception_service">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="reception" target="reception_invoice">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="reception" target="reception_arrival">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e19" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="housekeeping" target="hk_view">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e20" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="housekeeping" target="hk_finish">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e21" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="housekeeping" target="hk_maintenance">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="admin" target="login">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="320" />
+              <mxPoint x="420" y="180" />
+              <mxPoint x="930" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e26" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="reception" target="login">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1850" y="340" />
+              <mxPoint x="1850" y="180" />
+              <mxPoint x="1270" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e27" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#4b5563;strokeWidth=1.5;" edge="1" parent="1" source="housekeeping" target="login">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1850" y="1055" />
+              <mxPoint x="1850" y="180" />
+              <mxPoint x="1270" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

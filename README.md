@@ -2,25 +2,26 @@ Note: Dưới đây là phần phân công note chung chung (tất nhiên là c�
 
 # Hệ thống Web Quản lý Khách sạn (`QLHTKS-CNPM`)
 
-Bài tập lớn học phần **Công nghệ Phần mềm (`CSE1531`)** — **Nhóm 1** (6 thành viên).
-Xây dựng hệ thống Web quản lý khách sạn theo quy trình **Agile / Scrum** (4 Sprint × 2 tuần).
+**Sinh viên:** Phạm Thu Hằng
 
----
+## Tệp bàn giao
 
-## 1. Thành viên & Phân công (Scrum Team)
+- `UseCase.png` và `UseCase.drawio`: sơ đồ tổng quan hệ thống.
+- `UseCase-Don-phong.png` và `UseCase-Don-phong.drawio`: sơ đồ Use Case dọn phòng.
+- `UseCase-Specification.md`: đặc tả Use Case dọn phòng.
+- `Test-Cases.md`: kế hoạch kiểm thử API.
+- `postman/QLKS-API-Test.postman_collection.json`: collection Postman tổng hợp.
+- `../frontend/`: giao diện dọn phòng và hồ sơ cá nhân (`css/`, `js/`).
 
-| STT | Thành viên | Vai trò Scrum | Phụ trách Hồ sơ / UML / Test | Phụ trách Kỹ thuật / Code |
-| :-: | :--- | :--- | :--- | :--- |
-| 1 | **Nguyễn Việt Cường** | Product Owner | Chốt Scope, Thu thập yêu cầu, SRS, Đặc tả Use Case, Ghép báo cáo | Giao diện Khách hàng (`index.html`, chi tiết phòng, `my-bookings.html`) |
-| 2 | **Phạm Thu Hằng** | Scrum Master | Board Scrum, Biên bản Sprint, Use Case Diagram, Test Plan & Test Case | Quản lý Repo GitHub, `README.md`, Giao diện `housekeeping.html`, Test API |
-| 3 | **Nguyễn Chí Bảo** | Developer (DB & BE) | Vẽ ERD & Class Diagram, Mô tả thiết kế CSDL | `database/schema.sql`, `seed.sql` (PostgreSQL), API Phòng / Loại phòng / Dịch vụ / Dọn phòng |
-| 4 | **Đỗ Văn Dân** | Developer (BE Lead) | Kiến trúc hệ thống, Đặc tả Use Case (Auth, Check-in/out) | Khung `backend/` (Express + `pg`), API Auth/Phân quyền, Đặt/Hủy phòng (chống trùng lịch), Check-in/Check-out |
-| 5 | **Cung Ánh Dương** | Developer (BE & QA) | Báo cáo kiểm thử, Đặc tả Use Case (Hóa đơn/Thanh toán) | API Duyệt quyền nhân viên, Dịch vụ phát sinh, Hóa đơn & Thống kê doanh thu, Unit Test |
-| 6 | **Nguyễn Viết Trung** | Developer (FE Lead) | Sitemap & Luồng màn hình | Khung `frontend/` (CSS, `api.js`), Trang Login/Register, Dashboard Lễ tân & Quản trị (`staff-*.html`, `admin-*.html`) |
+## Chạy API test
 
----
+1. Dùng backend tích hợp trên nhánh `dev-do-van-dan`.
+2. Tạo database **test** trong PostgreSQL, nạp `database/schema.sql` và `database/seed.sql`; cấu hình `backend/.env` trỏ đến database test.
+3. Trong thư mục `backend/`, chạy `npm install`, sau đó `npm start`.
+4. Mở Postman → **Import** → chọn `postman/QLKS-API-Test.postman_collection.json`.
+5. Giữ `baseUrl` là `http://localhost:3000/api`. Chạy folder **0. Kết nối API**, tiếp theo **1. Đăng nhập & hồ sơ**, rồi chạy các folder API cần kiểm tra.
 
-## 2. Đối tượng sử dụng & Chức năng chính (4 Vai trò)
+Tài khoản mẫu dùng mật khẩu `123456`. Các request POST/PUT/PATCH/DELETE có thể thay đổi dữ liệu; chỉ chạy trên database test.
 
 1. **Khách hàng (`CUSTOMER`):** Đăng ký/đăng nhập, tìm kiếm phòng trống theo ngày & sức chứa, xem chi tiết/giá phòng, đặt phòng trực tuyến, xem lịch sử & hủy đơn đặt phòng.
 2. **Lễ tân (`RECEPTIONIST`):** Xem sơ đồ phòng theo tầng & trạng thái thời gian thực, tạo đơn tại quầy, thực hiện Check-in (gán phòng thực tế) / Check-out, thêm dịch vụ phát sinh, lập hóa đơn & xác nhận thanh toán.

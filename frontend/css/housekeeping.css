@@ -1,0 +1,15 @@
+.page-wrap { flex: 1; }
+.eyebrow { color: var(--primary); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.stat-card { min-height: 112px; }
+.stat-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--primary-light); color: var(--primary); font-size: 1.2rem; }
+.task-card { transition: transform .15s ease, box-shadow .15s ease; }
+.task-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.room-number { font-size: 1.45rem; font-weight: 750; letter-spacing: -.04em; }
+.task-meta { color: var(--text-muted); font-size: .9rem; }
+.filter-btn.active { color: #fff; background: var(--primary); border-color: var(--primary); }
+.empty-state { border: 1px dashed var(--border); border-radius: var(--radius-md); background: #fff; }
+
+@media (max-width: 575.98px) {
+  .toolbar { align-items: stretch !important; }
+  .toolbar .btn-group { width: 100%; }
+}
