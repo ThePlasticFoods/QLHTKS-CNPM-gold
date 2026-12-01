@@ -453,17 +453,11 @@
     }
 
     function countAvailableRooms(roomTypeId, checkIn, checkOut) {
-      const usableRooms = state.rooms.filter(
-        (r) => Number(r.room_type_id) === Number(roomTypeId) && r.status !== 'MAINTENANCE'
-      ).length;
-
-      const overlappingBookings = state.bookings.filter((b) => {
-        if (Number(b.room_type_id) !== Number(roomTypeId)) return false;
-        if (!['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(b.status)) return false;
-        return b.check_in_date < checkOut && b.check_out_date > checkIn;
-      }).length;
-
-      return Math.max(0, usableRooms - overlappingBookings);
+      const matched = state.roomTypes.find((rt) => Number(rt.id) === Number(roomTypeId));
+      if (matched && typeof matched.available_count === 'number') {
+        return Math.max(0, matched.available_count);
+      }
+      return 0;
     }
 
     function getFilteredRoomTypes() {
@@ -786,29 +780,27 @@
       bookingModal.show();
     }
 
+    async function refreshAvailability() {
+      const checkIn = document.getElementById('inputCheckIn').value;
+      const checkOut = document.getElementById('inputCheckOut').value;
+      const availRes = await api(`/availability?check_in=${encodeURIComponent(checkIn)}&check_out=${encodeURIComponent(checkOut)}`);
+      const types = availRes && Array.isArray(availRes.room_types) ? availRes.room_types : [];
+      state.roomTypes = types;
+    }
+
     async function loadInitialData() {
       const loadingEl = document.getElementById('roomsLoading');
       loadingEl.classList.remove('d-none');
 
       try {
-        const [roomTypes, rooms, services] = await Promise.all([
-          api('/room-types'),
-          api('/rooms'),
+        const checkIn = document.getElementById('inputCheckIn').value;
+        const checkOut = document.getElementById('inputCheckOut').value;
+        const [availRes, services] = await Promise.all([
+          api(`/availability?check_in=${encodeURIComponent(checkIn)}&check_out=${encodeURIComponent(checkOut)}`),
           api('/services'),
         ]);
 
-        let bookings = [];
-        try {
-          const bRes = await api('/bookings');
-          bookings = Array.isArray(bRes) ? bRes : [];
-        } catch (_) {
-          // Trường hợp backend thật yêu cầu đăng nhập mới xem được /bookings
-          bookings = [];
-        }
-
-        state.roomTypes = Array.isArray(roomTypes) ? roomTypes : [];
-        state.rooms = Array.isArray(rooms) ? rooms : [];
-        state.bookings = bookings;
+        state.roomTypes = availRes && Array.isArray(availRes.room_types) ? availRes.room_types : [];
         state.services = Array.isArray(services) ? services : [];
 
         // Đổ danh sách hạng phòng vào dropdown tìm kiếm
@@ -854,7 +846,7 @@
       loadInitialData();
 
       // Sự kiện thay đổi ngày nhận / trả phòng
-      document.getElementById('inputCheckIn').addEventListener('change', (e) => {
+      document.getElementById('inputCheckIn').addEventListener('change', async (e) => {
         const checkIn = e.target.value;
         const checkOutEl = document.getElementById('inputCheckOut');
         const minOut = addDays(checkIn, 1);
@@ -863,11 +855,13 @@
           checkOutEl.value = minOut;
         }
         updateNightsBadge();
+        await refreshAvailability();
         renderRooms();
       });
 
-      document.getElementById('inputCheckOut').addEventListener('change', () => {
+      document.getElementById('inputCheckOut').addEventListener('change', async () => {
         updateNightsBadge();
+        await refreshAvailability();
         renderRooms();
       });
 
@@ -963,8 +957,9 @@
           });
 
           bookingModal.hide();
+          const statusMsg = created.status === 'PENDING' ? 'đang chờ lễ tân xác nhận' : 'đã được xác nhận';
           document.getElementById('bookingSuccessMessage').textContent =
-            `Mã đơn #${created.id} · Phòng ${created.room_type ? created.room_type.name : ''} (${formatDate(checkIn)} – ${formatDate(checkOut)}) đã được xác nhận.`;
+            `Mã đơn #${created.id} · Phòng ${created.room_type ? created.room_type.name : ''} (${formatDate(checkIn)} – ${formatDate(checkOut)}) ${statusMsg}.`;
           successModal.show();
 
           // Tải lại danh sách phòng trống sau khi đặt
