@@ -3,7 +3,7 @@
    ========================================================================== */
 
 const API_BASE = 'http://localhost:3000/api';
-const USE_MOCK = false;   // backend chưa có -> dùng dữ liệu giả; đổi false khi Dân xong API
+const USE_MOCK = false;   // backend chưa có -> dùng dữ liệu giả; đổi false khi xong API
 
 /**
  * Bản đồ trang chủ mặc định theo từng vai trò (role)
@@ -377,7 +377,6 @@ async function login(email, password) {
       throw new Error('Email hoặc mật khẩu không đúng');
     }
 
-    // TODO: xác nhận format với Dân
     return {
       token: `mock-jwt-token-${found.id}-${Date.now()}`,
       user: {
@@ -391,7 +390,6 @@ async function login(email, password) {
     };
   }
 
-  // TODO: xác nhận format với Dân
   // Giả định response login: { token, user: { id, full_name, email, role, status } }
   return api('/auth/login', {
     method: 'POST',
@@ -430,7 +428,6 @@ async function register(data) {
     };
     saveMockRegisteredUser(newUser);
 
-    // TODO: xác nhận format với Dân
     return {
       message:
         status === 'ACTIVE'
@@ -447,7 +444,6 @@ async function register(data) {
     };
   }
 
-  // TODO: xác nhận format với Dân
   // Giả định body gửi lên: { full_name, email, phone, password, role }
   return api('/auth/register', {
     method: 'POST',

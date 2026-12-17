@@ -1,7 +1,7 @@
 {
   "name": "qlhtks-backend",
   "version": "1.0.0",
-  "description": "Backend API - He thong Web Quan ly Khach san (CSE1531 - Nhom 1)",
+  "description": "Backend API - He thong Web Quan ly Khach san",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

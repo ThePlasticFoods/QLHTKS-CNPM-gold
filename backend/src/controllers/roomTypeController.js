@@ -1,5 +1,5 @@
 // =============================================================================
-//  API Loại phòng — Nguyễn Chí Bảo
+//  API Loại phòng
 //  Mount: app.use('/api/room-types', require('./routes/roomTypeRoutes'))
 //
 //  Mỗi loại phòng trả về: { id, name, base_price, capacity, description, image_url, total_rooms }

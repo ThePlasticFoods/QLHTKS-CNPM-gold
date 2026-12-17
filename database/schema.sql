@@ -1,11 +1,9 @@
 -- =============================================================================
---  HỆ THỐNG WEB QUẢN LÝ KHÁCH SẠN (QLHTKS-CNPM) — Nhóm 1
+--  HỆ THỐNG WEB QUẢN LÝ KHÁCH SẠN
 --  File       : database/schema.sql
---  Người viết : Nguyễn Chí Bảo (Developer DB & BE)
 --  CSDL       : PostgreSQL 13+ (chạy trong Query Tool của pgAdmin 4 trên database hotel_db)
 --
---  7 bảng, đặt tên cột theo đúng note phân công của nhóm và khớp với js/mock-data.js
---  của frontend (Trung):
+--  7 bảng, đặt tên cột khớp với js/mock-data.js của frontend:
 --    1. users             Tài khoản 4 vai trò
 --    2. room_types        Loại phòng (base_price, capacity)
 --    3. rooms             Phòng thật theo tầng + trạng thái hiện tại

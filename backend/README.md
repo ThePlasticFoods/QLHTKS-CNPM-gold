@@ -1,6 +1,6 @@
 # Backend API — QLHTKS (Node.js + Express + PostgreSQL)
 
-Phần do **Đỗ Văn Dân (BE Lead)** phụ trách: khung `backend/`, Auth & phân quyền, tìm phòng trống (chống trùng lịch), đặt / xác nhận / hủy đơn, Check-in / Check-out.
+Phạm vi chính: khung `backend/`, Auth & phân quyền, tìm phòng trống (chống trùng lịch), đặt / xác nhận / hủy đơn, Check-in / Check-out.
 
 ## 1. Chạy
 
@@ -31,16 +31,16 @@ backend/
 │   ├── config/db.js           # Pool pg + withTransaction()
 │   ├── middleware/auth.js     # verifyToken, requireRole(...roles)
 │   ├── middleware/errorHandler.js
-│   ├── routes/index.js        # NƠI CÁC BẠN GẮN ROUTER CỦA MÌNH (đã chừa sẵn chỗ cho Bảo, Dương)
+│   ├── routes/index.js        # Nơi gắn các router API
 │   ├── routes/auth.routes.js, booking.routes.js
 │   ├── controllers/auth.controller.js, booking.controller.js
 │   └── utils/AppError.js, dates.js, availability.js
 └── tests/
 ```
 
-**Quy ước cho cả nhóm BE**
+**Quy ước chung cho Backend**
 
-- Lỗi nghiệp vụ: `throw new AppError(409, 'Thông báo tiếng Việt')` → client nhận `{ "message": "..." }` (khớp `js/api.js` của Trung). Không cần `try/catch` trong controller (Express 5 tự bắt lỗi async).
+- Lỗi nghiệp vụ: `throw new AppError(409, 'Thông báo tiếng Việt')` → client nhận `{ "message": "..." }` (khớp `js/api.js`). Không cần `try/catch` trong controller (Express 5 tự bắt lỗi async).
 - Bảo vệ route: `router.post('/x', verifyToken, requireRole('ADMIN'), controller.x)`. `req.user` = `{ id, full_name, email, phone, role, status }`.
 - Luôn truyền tham số SQL bằng `$1, $2…`, **không nối chuỗi** (chống SQL Injection).
 - Nhiều câu UPDATE phải cùng thành công → dùng `db.withTransaction(async (client) => { ... })`.

@@ -1,4 +1,4 @@
-// API Loại phòng — Nguyễn Chí Bảo      Mount: app.use('/api/room-types', require('./routes/roomTypeRoutes'))
+// API Loại phòng      Mount: app.use('/api/room-types', require('./routes/roomTypeRoutes'))
 const express = require('express');
 const ctrl = require('../controllers/roomTypeController');
 const { verifyToken, authorizeRoles } = require('../middleware/auth');

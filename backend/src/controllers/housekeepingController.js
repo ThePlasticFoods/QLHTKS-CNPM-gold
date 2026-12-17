@@ -1,10 +1,10 @@
 // =============================================================================
-//  API Dọn phòng (Housekeeping) — Nguyễn Chí Bảo
+//  API Dọn phòng (Housekeeping)
 //  Mount: app.use('/api/housekeeping', require('./routes/housekeepingRoutes'))
 //  Dùng cho trang housekeeping.html (vai trò HOUSEKEEPING).
 //
 //  Luồng trạng thái phòng:
-//    Check-out (API của Dân) ............ OCCUPIED    → CLEANING
+//    Check-out ............................ OCCUPIED    → CLEANING
 //    Dọn xong ........................... CLEANING    → AVAILABLE
 //    Phát hiện hỏng khi dọn ............. CLEANING    → MAINTENANCE  (bắt buộc ghi lý do)
 //    Sửa xong ........................... MAINTENANCE → AVAILABLE

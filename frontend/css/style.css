@@ -375,6 +375,12 @@ textarea.form-control {
 .topbar-user {
   color: var(--topbar-text);
   font-weight: 500;
+  text-decoration: none;
+}
+
+.topbar-user:hover {
+  color: #FFFFFF;
+  text-decoration: underline;
 }
 
 .topbar-logout {

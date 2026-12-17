@@ -1,4 +1,4 @@
-// API Dịch vụ — Nguyễn Chí Bảo      Mount: app.use('/api/services', require('./routes/serviceRoutes'))
+// API Dịch vụ      Mount: app.use('/api/services', require('./routes/serviceRoutes'))
 const express = require('express');
 const ctrl = require('../controllers/serviceController');
 const { verifyToken, authorizeRoles } = require('../middleware/auth');

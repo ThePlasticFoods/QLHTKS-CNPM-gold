@@ -90,7 +90,7 @@ function renderNavbar() {
   const roleKey = isLoggedIn && NAVBAR_MENUS[user.role] ? user.role : 'GUEST';
   const areaName = isMinimal ? ROLE_AREA_NAMES.GUEST : (ROLE_AREA_NAMES[roleKey] || ROLE_AREA_NAMES.GUEST);
   const brandHref = isMinimal
-    ? 'login.html'
+    ? 'index.html'
     : (isLoggedIn ? (ROLE_HOME[user.role] || 'index.html') : 'index.html');
 
   if (isMinimal) {
@@ -128,7 +128,7 @@ function renderNavbar() {
   let rightUserHtml = '';
   if (isLoggedIn) {
     rightUserHtml = `
-      <span class="topbar-user">${escapeHtml(user.full_name || user.email)}</span>
+      <a class="topbar-user" href="profile.html">${escapeHtml(user.full_name || user.email)}</a>
       <button type="button" id="btnNavbarLogout" class="topbar-logout">Đăng xuất</button>
     `;
   }

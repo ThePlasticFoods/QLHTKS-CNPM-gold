@@ -1,4 +1,4 @@
-// API Phòng & Sơ đồ trạng thái phòng — Nguyễn Chí Bảo      Mount: app.use('/api/rooms', require('./routes/roomRoutes'))
+// API Phòng & Sơ đồ trạng thái phòng      Mount: app.use('/api/rooms', require('./routes/roomRoutes'))
 const express = require('express');
 const ctrl = require('../controllers/roomController');
 const { verifyToken, authorizeRoles } = require('../middleware/auth');

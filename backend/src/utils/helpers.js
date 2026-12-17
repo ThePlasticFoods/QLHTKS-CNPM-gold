@@ -1,7 +1,7 @@
 // =============================================================================
-//  Tiện ích dùng chung cho các controller — Nguyễn Chí Bảo
+//  Tiện ích dùng chung cho các controller
 //
-//  Định dạng phản hồi theo đúng js/api.js của frontend (Trung):
+//  Định dạng phản hồi theo đúng js/api.js của frontend:
 //    - Thành công : trả THẲNG dữ liệu JSON (mảng hoặc object), không bọc { success, data }
 //    - Thất bại   : mã HTTP 4xx/5xx + { message: '...' }  → api() đọc data.message để hiện toast
 // =============================================================================

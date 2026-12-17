@@ -1,10 +1,9 @@
 -- =============================================================================
---  HỆ THỐNG WEB QUẢN LÝ KHÁCH SẠN (QLHTKS-CNPM) — Nhóm 1
+--  HỆ THỐNG WEB QUẢN LÝ KHÁCH SẠN
 --  File       : database/seed.sql
---  Người viết : Nguyễn Chí Bảo (Developer DB & BE)
 --  Chạy SAU schema.sql (Query Tool của pgAdmin 4 trên database hotel_db).
 --
---  Dữ liệu mẫu GIỐNG HỆT dữ liệu giả trong frontend/js/mock-data.js (Trung), nên khi
+--  Dữ liệu mẫu GIỐNG HỆT dữ liệu giả trong frontend/js/mock-data.js, nên khi
 --  đổi USE_MOCK = false trong js/api.js thì giao diện vẫn hiện đúng những phòng / đơn đó.
 --    - 12 tài khoản (5 tài khoản test, 3 nhân viên PENDING, 1 REJECTED, 3 khách)
 --    - 3 loại phòng, 15 phòng (3 tầng × 5 phòng)

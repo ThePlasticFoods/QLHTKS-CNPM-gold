@@ -21,7 +21,7 @@ function mockRelativeYmd(offsetDays = 0) {
 }
 
 /**
- * Tạo dữ liệu khởi tạo ban đầu khớp cấu trúc 7 bảng PostgreSQL của Bảo
+ * Tạo dữ liệu khởi tạo ban đầu khớp cấu trúc 7 bảng PostgreSQL
  * @returns {object}
  */
 function createInitialMockDb() {
@@ -647,7 +647,6 @@ function mockListMonthsBetween(fromStr, toStr) {
 
 /* ==========================================================================
    MOCK ROUTER - Mô phỏng toàn bộ REST API của Backend
-   // TODO: xác nhận với Dân/Bảo/Dương
    Danh sách endpoint đang giả định:
    - GET    /rooms
    - GET    /room-types

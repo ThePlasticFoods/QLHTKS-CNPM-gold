@@ -1,9 +1,9 @@
 // =============================================================================
-//  API Phòng & Sơ đồ trạng thái phòng — Nguyễn Chí Bảo
+//  API Phòng & Sơ đồ trạng thái phòng
 //  Mount: app.use('/api/rooms', require('./routes/roomRoutes'))
 //
 //  Trạng thái phòng: AVAILABLE | OCCUPIED | CLEANING | MAINTENANCE
-//    - OCCUPIED chỉ được đặt qua Check-in và chỉ thoát ra qua Check-out (API của Dân).
+//    - OCCUPIED chỉ được đặt qua Check-in và chỉ thoát ra qua Check-out.
 //
 //  Mỗi phòng trả về đúng dạng frontend (staff-rooms.html, staff-bookings.html) đang dùng:
 //  {

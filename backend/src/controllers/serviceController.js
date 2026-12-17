@@ -1,9 +1,9 @@
 // =============================================================================
-//  API Dịch vụ (CRUD) — Nguyễn Chí Bảo
+//  API Dịch vụ (CRUD)
 //  Mount: app.use('/api/services', require('./routes/serviceRoutes'))
 //
 //  Mỗi dịch vụ: { id, name, price, unit, is_active }
-//  (Ghi dịch vụ phát sinh cho từng đơn — POST /api/bookings/:id/services — là API của Dương,
+//  (Ghi dịch vụ phát sinh cho từng đơn — POST /api/bookings/:id/services —
 //   dùng bảng booking_services.)
 // =============================================================================
 
