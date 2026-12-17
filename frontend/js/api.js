@@ -3,7 +3,7 @@
    ========================================================================== */
 
 const API_BASE = 'http://localhost:3000/api';
-const USE_MOCK = true;   // backend chưa có -> dùng dữ liệu giả; đổi false khi Dân xong API
+const USE_MOCK = false;   // backend chưa có -> dùng dữ liệu giả; đổi false khi Dân xong API
 
 /**
  * Bản đồ trang chủ mặc định theo từng vai trò (role)
