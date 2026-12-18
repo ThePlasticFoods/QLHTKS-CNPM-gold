@@ -79,8 +79,8 @@ async function createServiceUsage(req, res) {
   if (!booking) {
     throw new AppError(404, 'Không tìm thấy đơn đặt phòng');
   }
-  if (booking.status === 'CANCELLED' || booking.status === 'CHECKED_OUT') {
-    throw new AppError(400, `Không thể thêm dịch vụ cho đơn ở trạng thái ${booking.status}`);
+  if (booking.status !== 'CHECKED_IN') {
+    throw new AppError(400, `Chỉ có thể thêm dịch vụ cho đơn đang lưu trú (CHECKED_IN)`);
   }
 
   const invoiceRes = await db.query(

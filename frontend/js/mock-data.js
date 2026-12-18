@@ -922,6 +922,9 @@ async function mockRequest(path, method = 'GET', body = null) {
   if (upperMethod === 'PUT' && match) {
     const room = db.rooms.find((r) => r.id === Number(match[1]));
     if (!room) throw new Error('Không tìm thấy phòng');
+    if (room.status === 'OCCUPIED' && body.room_type_id && Number(body.room_type_id) !== room.room_type_id) {
+      throw new Error(`Phòng ${room.room_number} đang có khách, không thể đổi loại phòng`);
+    }
     if (body.room_number) room.room_number = String(body.room_number).trim();
     if (body.floor) room.floor = Number(body.floor);
     if (body.room_type_id) room.room_type_id = Number(body.room_type_id);
@@ -933,6 +936,9 @@ async function mockRequest(path, method = 'GET', body = null) {
     const idx = db.rooms.findIndex((r) => r.id === id);
     if (idx === -1) throw new Error('Không tìm thấy phòng');
     if (db.rooms[idx].status === 'OCCUPIED') throw new Error('Không thể xóa phòng đang có khách');
+    if (db.bookings.some((b) => Number(b.room_id) === id)) {
+      throw new Error('Phòng đã có lịch sử đặt phòng, không thể xóa (hãy chuyển sang MAINTENANCE)');
+    }
     db.rooms.splice(idx, 1);
     saveMockDb(db);
     return { id, deleted: true };
@@ -942,8 +948,13 @@ async function mockRequest(path, method = 'GET', body = null) {
     const room = db.rooms.find((r) => r.id === Number(match[1]));
     if (!room) throw new Error('Không tìm thấy phòng');
     if (room.status === 'OCCUPIED') throw new Error('Phòng đang có khách, không thể đổi trạng thái trực tiếp');
-    room.status = String(body.status || room.status).toUpperCase();
-    if (body.note !== undefined) room.note = body.note;
+    const nextStatus = String(body.status || room.status).toUpperCase();
+    room.status = nextStatus;
+    if (nextStatus === 'MAINTENANCE') {
+      if (body.note !== undefined) room.note = body.note ? String(body.note).trim() : null;
+    } else {
+      room.note = body.note ? String(body.note).trim() : null;
+    }
     saveMockDb(db);
     return room;
   }
@@ -1014,7 +1025,7 @@ async function mockRequest(path, method = 'GET', body = null) {
 
   if (upperMethod === 'GET' && pathname === '/housekeeping/rooms') {
     const statusParam = String(params.get('status') || 'CLEANING').toUpperCase();
-    const allowed = statusParam === 'ALL' ? ['CLEANING', 'MAINTENANCE'] : [statusParam];
+    const allowed = statusParam === 'ALL' ? ['CLEANING', 'MAINTENANCE', 'AVAILABLE'] : [statusParam];
     return db.rooms
       .filter((r) => allowed.includes(r.status))
       .map((r) => ({ ...r, room_type: db.room_types.find((t) => t.id === r.room_type_id) || null }));
@@ -1084,6 +1095,29 @@ async function mockRequest(path, method = 'GET', body = null) {
       unit: service.unit,
       unit_price: service.price,
     };
+  }
+
+  // 8b. DELETE /service-usages/:id
+  match = pathname.match(/^\/service-usages\/(\d+)$/);
+  if (upperMethod === 'DELETE' && match) {
+    const usageId = Number(match[1]);
+    const idx = db.booking_services.findIndex((bs) => bs.id === usageId);
+    if (idx === -1) throw new Error('Không tìm thấy bản ghi dịch vụ phát sinh');
+    const usage = db.booking_services[idx];
+    const booking = db.bookings.find((b) => b.id === usage.booking_id);
+    if (booking && booking.status === 'CHECKED_OUT') {
+      throw new Error('Không thể xóa dịch vụ của đơn đã hoàn tất trả phòng (CHECKED_OUT)');
+    }
+    const existingInvoice = db.invoices.find((inv) => inv.booking_id === usage.booking_id);
+    if (existingInvoice && existingInvoice.payment_status === 'PAID') {
+      throw new Error('Hóa đơn của đơn này đã thanh toán, không thể xóa dịch vụ phát sinh');
+    }
+    db.booking_services.splice(idx, 1);
+    saveMockDb(db);
+    if (booking && existingInvoice && existingInvoice.payment_status !== 'PAID') {
+      mockBuildInvoiceDetail(db, booking);
+    }
+    return { message: 'Xóa dịch vụ phát sinh thành công', data: usage };
   }
 
   // 9. GET /bookings/:id/invoice

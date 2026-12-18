@@ -170,17 +170,25 @@ exports.updateRoom = async (req, res) => {
   if (body.room_type_id !== undefined && !roomTypeId) return sendError(res, 400, 'room_type_id không hợp lệ');
 
   try {
-    const { rows } = await db.query(
+    const existingRes = await db.query(
+      'SELECT id, room_number, room_type_id, status FROM rooms WHERE id = $1',
+      [id]
+    );
+    const existing = existingRes.rows[0];
+    if (!existing) return sendError(res, 404, 'Không tìm thấy phòng');
+    if (existing.status === 'OCCUPIED' && roomTypeId !== null && roomTypeId !== existing.room_type_id) {
+      return sendError(res, 409, `Phòng ${existing.room_number} đang có khách, không thể đổi loại phòng`);
+    }
+
+    await db.query(
       `UPDATE rooms
           SET room_number  = COALESCE($1, room_number),
               floor        = COALESCE($2, floor),
               room_type_id = COALESCE($3, room_type_id),
               note         = COALESCE($4, note)
-        WHERE id = $5
-        RETURNING id`,
+        WHERE id = $5`,
       [roomNumber, floor, roomTypeId, body.note ?? null, id]
     );
-    if (!rows.length) return sendError(res, 404, 'Không tìm thấy phòng');
     return sendOk(res, await findRoom(id));
   } catch (err) {
     return handleDbError(res, err, 'Loại phòng không tồn tại');

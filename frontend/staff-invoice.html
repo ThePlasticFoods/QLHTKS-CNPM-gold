@@ -85,6 +85,7 @@
                 <th class="text-end">Số lượng</th>
                 <th class="text-end">Đơn giá</th>
                 <th class="text-end">Thành tiền</th>
+                <th class="text-end no-print" id="invServiceActionHeader">Thao tác</th>
               </tr>
             </thead>
             <tbody id="invServiceTableBody" class="invoice-money"></tbody>
@@ -239,11 +240,13 @@
       `;
 
       // Bảng dịch vụ phát sinh
+      const canEditServices = inv.payment_status !== 'PAID' && booking.status === 'CHECKED_IN';
+      document.getElementById('invServiceActionHeader').classList.toggle('d-none', !canEditServices);
       const svcBody = document.getElementById('invServiceTableBody');
       if (!inv.services || inv.services.length === 0) {
         svcBody.innerHTML = `
           <tr>
-            <td colspan="5" class="text-center text-muted py-3">Không có dịch vụ phát sinh</td>
+            <td colspan="${canEditServices ? 6 : 5}" class="text-center text-muted py-3">Không có dịch vụ phát sinh</td>
           </tr>
         `;
       } else {
@@ -256,10 +259,16 @@
               <td class="text-end">${s.quantity}</td>
               <td class="text-end">${formatCurrency(s.unit_price)}</td>
               <td class="text-end fw-semibold">${formatCurrency(s.total_price)}</td>
+              ${canEditServices ? `<td class="text-end no-print"><button type="button" class="btn-link-action btn-link-danger btn-del-service" data-id="${s.id}">Xóa</button></td>` : ''}
             </tr>
           `
           )
           .join('');
+        if (canEditServices) {
+          svcBody.querySelectorAll('.btn-del-service').forEach((btn) => {
+            btn.addEventListener('click', () => handleDeleteServiceUsage(Number(btn.dataset.id)));
+          });
+        }
       }
 
       document.getElementById('invRoomCharge').textContent = formatCurrency(inv.room_charge);
@@ -321,6 +330,19 @@
             checkoutNowModal.show();
           });
         }
+      }
+    }
+
+    async function handleDeleteServiceUsage(usageId) {
+      if (!currentInvoice || !currentInvoice.booking) return;
+      if (!window.confirm('Xóa dịch vụ phát sinh này khỏi hóa đơn?')) return;
+      hidePageAlert();
+      try {
+        await api(`/service-usages/${usageId}`, { method: 'DELETE' });
+        showToast('Đã xóa dịch vụ phát sinh', 'success');
+        await loadInvoiceByBookingId(currentInvoice.booking.id);
+      } catch (err) {
+        showPageAlert(err.message || 'Không thể xóa dịch vụ phát sinh');
       }
     }
 
