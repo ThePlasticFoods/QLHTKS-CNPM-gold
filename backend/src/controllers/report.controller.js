@@ -89,9 +89,34 @@ async function getRevenueReport(req, res) {
     params
   );
 
-  const byMonth = monthlyRes.rows.map((r) => {
+  const monthMap = {};
+  if (from && to) {
+    const [fy, fm] = String(from).slice(0, 7).split('-').map(Number);
+    const [ty, tm] = String(to).slice(0, 7).split('-').map(Number);
+    let y = fy;
+    let m = fm;
+    while (y < ty || (y === ty && m <= tm)) {
+      const key = `${y}-${String(m).padStart(2, '0')}`;
+      monthMap[key] = {
+        month: key,
+        label: `Tháng ${String(m).padStart(2, '0')}/${y}`,
+        invoice_count: 0,
+        room_revenue: 0,
+        service_revenue: 0,
+        revenue: 0,
+      };
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+      if (Object.keys(monthMap).length > 36) break;
+    }
+  }
+
+  monthlyRes.rows.forEach((r) => {
     const [y, m] = String(r.month).split('-');
-    return {
+    monthMap[r.month] = {
       month: r.month,
       label: `Tháng ${m}/${y}`,
       invoice_count: Number(r.invoice_count || 0),
@@ -100,6 +125,8 @@ async function getRevenueReport(req, res) {
       revenue: Number(r.revenue || 0),
     };
   });
+
+  const byMonth = Object.values(monthMap).sort((a, b) => a.month.localeCompare(b.month));
 
   res.json({
     from: from || null,

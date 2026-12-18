@@ -81,13 +81,28 @@ async function updateUserStatus(req, res, next) {
       throw new AppError(400, 'Trạng thái cập nhật phải là ACTIVE, REJECTED hoặc PENDING');
     }
 
+    const targetRes = await db.query(
+      'SELECT id, role, status FROM users WHERE id = $1',
+      [userId]
+    );
+    const target = targetRes.rows[0];
+    if (!target) {
+      throw new AppError(404, 'Không tìm thấy người dùng');
+    }
+    if (req.user && Number(req.user.id) === userId) {
+      throw new AppError(409, 'Không thể tự thay đổi trạng thái tài khoản của chính mình');
+    }
+    if (target.role === 'ADMIN' || target.role === 'CUSTOMER') {
+      throw new AppError(409, 'Chỉ được duyệt hoặc từ chối tài khoản nhân viên');
+    }
+
     let nextRoleClause = '';
     const params = [nextStatus];
 
     if (req.body.role) {
       const nextRole = String(req.body.role).toUpperCase();
-      if (!ALLOWED_ROLES.has(nextRole)) {
-        throw new AppError(400, 'Vai trò không hợp lệ');
+      if (!['RECEPTIONIST', 'HOUSEKEEPING'].includes(nextRole)) {
+        throw new AppError(400, 'Vai trò nhân viên phải là RECEPTIONIST hoặc HOUSEKEEPING');
       }
       params.push(nextRole);
       nextRoleClause = `, role = $${params.length}`;
@@ -101,10 +116,6 @@ async function updateUserStatus(req, res, next) {
        RETURNING id, full_name, email, phone, role, status, created_at`,
       params
     );
-
-    if (!rows[0]) {
-      throw new AppError(404, 'Không tìm thấy người dùng');
-    }
 
     res.json({
       message: 'Cập nhật trạng thái tài khoản thành công',

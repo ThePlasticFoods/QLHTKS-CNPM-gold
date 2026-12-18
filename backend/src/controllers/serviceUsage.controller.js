@@ -79,8 +79,17 @@ async function createServiceUsage(req, res) {
   if (!booking) {
     throw new AppError(404, 'Không tìm thấy đơn đặt phòng');
   }
-  if (booking.status === 'CANCELLED' || booking.status === 'CHECKED_OUT') {
-    throw new AppError(400, `Không thể thêm dịch vụ cho đơn ở trạng thái ${booking.status}`);
+  if (booking.status !== 'CHECKED_IN') {
+    throw new AppError(400, `Chỉ có thể thêm dịch vụ cho đơn đang lưu trú (CHECKED_IN)`);
+  }
+
+  const invoiceRes = await db.query(
+    'SELECT id, payment_status FROM invoices WHERE booking_id = $1',
+    [bookingId]
+  );
+  const existingInvoice = invoiceRes.rows[0];
+  if (existingInvoice && existingInvoice.payment_status === 'PAID') {
+    throw new AppError(409, 'Hóa đơn của đơn này đã thanh toán, không thể thêm dịch vụ phát sinh');
   }
 
   const serviceRes = await db.query(
@@ -126,9 +135,10 @@ async function deleteServiceUsage(req, res) {
   }
 
   const foundRes = await db.query(
-    `SELECT bs.id, bs.booking_id, b.status AS booking_status
+    `SELECT bs.id, bs.booking_id, b.status AS booking_status, i.payment_status
      FROM booking_services bs
      JOIN bookings b ON b.id = bs.booking_id
+     LEFT JOIN invoices i ON i.booking_id = bs.booking_id
      WHERE bs.id = $1`,
     [usageId]
   );
@@ -138,6 +148,9 @@ async function deleteServiceUsage(req, res) {
   }
   if (usage.booking_status === 'CHECKED_OUT') {
     throw new AppError(400, 'Không thể xóa dịch vụ của đơn đã hoàn tất trả phòng (CHECKED_OUT)');
+  }
+  if (usage.payment_status === 'PAID') {
+    throw new AppError(409, 'Hóa đơn của đơn này đã thanh toán, không thể xóa dịch vụ phát sinh');
   }
 
   const deletedRes = await db.query(

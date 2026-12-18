@@ -192,6 +192,17 @@ describe('Duong Backend APIs (Invoices, Reports, Service Usages, Admin)', () => 
         .send({ payment_method: 'CASH' });
       assert.equal(payRes.status, 200);
       assert.equal(payRes.body.payment_status, 'PAID');
+
+      const addAfterPaid = await request(app)
+        .post(`/api/bookings/${bookingId}/services`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ service_id: svcRes.rows[0].id, quantity: 1 });
+      assert.equal(addAfterPaid.status, 409);
+
+      const delAfterPaid = await request(app)
+        .delete(`/api/service-usages/${addSvc.body.data.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      assert.equal(delAfterPaid.status, 409);
     }
   });
 });

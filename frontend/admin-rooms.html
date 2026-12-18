@@ -117,6 +117,10 @@
                 <option value="MAINTENANCE">Bảo trì (MAINTENANCE)</option>
               </select>
             </div>
+            <div class="mb-0 mt-3 d-none" id="roomNoteGroup">
+              <label for="roomNote" class="form-label">Lý do bảo trì</label>
+              <input type="text" class="form-control" id="roomNote" placeholder="VD: Hỏng điều hòa, sửa ống nước">
+            </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
@@ -360,8 +364,12 @@
       document.getElementById('roomNumber').value = item ? item.room_number : '';
       document.getElementById('roomFloor').value = item ? item.floor : 1;
       if (item) rtSelect.value = String(item.room_type_id);
-      document.getElementById('roomStatusSelect').value = item && item.status !== 'OCCUPIED' ? item.status : 'AVAILABLE';
+      rtSelect.disabled = Boolean(item && item.status === 'OCCUPIED');
+      const statusVal = item && item.status !== 'OCCUPIED' ? item.status : 'AVAILABLE';
+      document.getElementById('roomStatusSelect').value = statusVal;
+      document.getElementById('roomNote').value = item && item.note ? item.note : '';
       document.getElementById('roomStatusGroup').classList.toggle('d-none', !item || item.status === 'OCCUPIED');
+      document.getElementById('roomNoteGroup').classList.toggle('d-none', !item || item.status === 'OCCUPIED' || statusVal !== 'MAINTENANCE');
       document.getElementById('roomModalTitle').textContent = item ? `Sửa phòng ${item.room_number}` : 'Thêm phòng mới';
       roomModal.show();
     }
@@ -391,6 +399,9 @@
     }
 
     async function deleteRoom(id) {
+      const target = rooms.find((r) => Number(r.id) === id);
+      const label = target ? `phòng ${target.room_number}` : `phòng #${id}`;
+      if (!window.confirm(`Bạn có chắc chắn muốn xóa ${label}?`)) return;
       try {
         const res = await api(`/rooms/${id}`, { method: 'DELETE' });
         showToast((res && res.message) || 'Đã xóa phòng', 'success');
@@ -401,6 +412,9 @@
     }
 
     async function deleteRoomType(id) {
+      const target = roomTypes.find((rt) => Number(rt.id) === id);
+      const label = target ? `loại phòng ${target.name}` : `loại phòng #${id}`;
+      if (!window.confirm(`Bạn có chắc chắn muốn xóa ${label}?`)) return;
       try {
         const res = await api(`/room-types/${id}`, { method: 'DELETE' });
         showToast((res && res.message) || 'Đã xóa loại phòng', 'success');
@@ -411,6 +425,9 @@
     }
 
     async function deleteService(id) {
+      const target = services.find((s) => Number(s.id) === id);
+      const label = target ? `dịch vụ ${target.name}` : `dịch vụ #${id}`;
+      if (!window.confirm(`Bạn có chắc chắn muốn xóa ${label}?`)) return;
       try {
         const res = await api(`/services/${id}`, { method: 'DELETE' });
         showToast((res && res.message) || 'Đã xóa dịch vụ', 'success');
@@ -435,6 +452,10 @@
         else openServiceModal();
       });
 
+      document.getElementById('roomStatusSelect').addEventListener('change', (e) => {
+        document.getElementById('roomNoteGroup').classList.toggle('d-none', e.target.value !== 'MAINTENANCE');
+      });
+
       document.getElementById('roomForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         setBoxAlert('roomFormAlert', '');
@@ -443,17 +464,28 @@
         const floor = Number(document.getElementById('roomFloor').value);
         const room_type_id = Number(document.getElementById('roomTypeSelect').value);
         const status = document.getElementById('roomStatusSelect').value;
+        const note = document.getElementById('roomNote').value.trim();
 
         if (!room_number || !floor || !room_type_id) {
           setBoxAlert('roomFormAlert', 'Vui lòng nhập đầy đủ số phòng, tầng và loại phòng.');
           return;
         }
+        const existing = id ? rooms.find((r) => Number(r.id) === Number(id)) : null;
+        if (existing && existing.status !== 'OCCUPIED' && status === 'MAINTENANCE' && !note) {
+          setBoxAlert('roomFormAlert', 'Vui lòng nhập lý do bảo trì khi chuyển phòng sang Bảo trì.');
+          return;
+        }
         try {
           if (id) {
-            await api(`/rooms/${id}`, { method: 'PUT', body: { room_number, floor, room_type_id } });
-            const existing = rooms.find((r) => Number(r.id) === Number(id));
+            const roomPayload = existing && existing.status === 'OCCUPIED'
+              ? { room_number, floor }
+              : { room_number, floor, room_type_id };
+            await api(`/rooms/${id}`, { method: 'PUT', body: roomPayload });
             if (existing && existing.status !== 'OCCUPIED' && existing.status !== status) {
-              await api(`/rooms/${id}/status`, { method: 'PATCH', body: { status } });
+              await api(`/rooms/${id}/status`, {
+                method: 'PATCH',
+                body: status === 'MAINTENANCE' ? { status, note } : { status },
+              });
             }
           } else {
             await api('/rooms', { method: 'POST', body: { room_number, floor, room_type_id } });
