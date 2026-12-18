@@ -83,6 +83,15 @@ async function createServiceUsage(req, res) {
     throw new AppError(400, `Không thể thêm dịch vụ cho đơn ở trạng thái ${booking.status}`);
   }
 
+  const invoiceRes = await db.query(
+    'SELECT id, payment_status FROM invoices WHERE booking_id = $1',
+    [bookingId]
+  );
+  const existingInvoice = invoiceRes.rows[0];
+  if (existingInvoice && existingInvoice.payment_status === 'PAID') {
+    throw new AppError(409, 'Hóa đơn của đơn này đã thanh toán, không thể thêm dịch vụ phát sinh');
+  }
+
   const serviceRes = await db.query(
     'SELECT id, name, price, unit, is_active FROM services WHERE id = $1',
     [serviceId]
@@ -126,9 +135,10 @@ async function deleteServiceUsage(req, res) {
   }
 
   const foundRes = await db.query(
-    `SELECT bs.id, bs.booking_id, b.status AS booking_status
+    `SELECT bs.id, bs.booking_id, b.status AS booking_status, i.payment_status
      FROM booking_services bs
      JOIN bookings b ON b.id = bs.booking_id
+     LEFT JOIN invoices i ON i.booking_id = bs.booking_id
      WHERE bs.id = $1`,
     [usageId]
   );
@@ -138,6 +148,9 @@ async function deleteServiceUsage(req, res) {
   }
   if (usage.booking_status === 'CHECKED_OUT') {
     throw new AppError(400, 'Không thể xóa dịch vụ của đơn đã hoàn tất trả phòng (CHECKED_OUT)');
+  }
+  if (usage.payment_status === 'PAID') {
+    throw new AppError(409, 'Hóa đơn của đơn này đã thanh toán, không thể xóa dịch vụ phát sinh');
   }
 
   const deletedRes = await db.query(
