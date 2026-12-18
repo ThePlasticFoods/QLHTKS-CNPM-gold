@@ -117,6 +117,7 @@ function initializeProfile(user, profileLoadError = '') {
       phone: phoneInput.value.trim(),
     };
 
+    if (typeof getMockDb === 'function') getMockDb();
     const rawDb = localStorage.getItem('qlks_mock_db');
     if (rawDb) {
       try {

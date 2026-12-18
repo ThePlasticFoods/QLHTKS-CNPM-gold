@@ -3,7 +3,7 @@
    ========================================================================== */
 
 const API_BASE = 'http://localhost:3000/api';
-const USE_MOCK = false;   // backend chưa có -> dùng dữ liệu giả; đổi false khi xong API
+const USE_MOCK = true;    // chạy hoàn toàn trên localStorage (qlks_mock_db); đổi false nếu dùng Backend API
 
 /**
  * Bản đồ trang chủ mặc định theo từng vai trò (role)

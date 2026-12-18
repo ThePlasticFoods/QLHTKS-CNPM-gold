@@ -1014,7 +1014,7 @@ async function mockRequest(path, method = 'GET', body = null) {
 
   if (upperMethod === 'GET' && pathname === '/housekeeping/rooms') {
     const statusParam = String(params.get('status') || 'CLEANING').toUpperCase();
-    const allowed = statusParam === 'ALL' ? ['CLEANING', 'MAINTENANCE'] : [statusParam];
+    const allowed = statusParam === 'ALL' ? ['CLEANING', 'MAINTENANCE', 'AVAILABLE'] : [statusParam];
     return db.rooms
       .filter((r) => allowed.includes(r.status))
       .map((r) => ({ ...r, room_type: db.room_types.find((t) => t.id === r.room_type_id) || null }));
